@@ -4739,7 +4739,7 @@ function render(){
   const typed = $g('grSeed').value.trim(), seq = st ? seqOf(st) : [], last = seq[seq.length-1];
   const tag = x => C.name(st)+' '+x.d.slice(5)+' '+(x.s==='m'?'mid':x.s==='e'?'eve':x.s||'');
   let G, from, since = null, base;
-  const B = boosts(st);
+  const B = boosts(st, null, C.today ? C.today() : null);
   if(method === 'last'){
     if(!st || seq.length < N){ out.innerHTML = '<div class="empty note">Pick a state to use its last '+N+' draws as the rows.</div>'; return; }
     const lN = seq.slice(-N).reverse(); base = lN.map(x => x.n.split('').map(Number));
