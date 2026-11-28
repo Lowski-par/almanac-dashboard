@@ -1,6 +1,6 @@
 /* ===== GA Rundown — "Grid System" / photo system / circled system (Marcus, Nov 27 2026) =====
    A SEPARATE system. It shares no rules with the Master Grid or the original Date Sum system; it only reads the draws.
-   1. Seed = the hit typed in, otherwise the state's Midday on the chosen date (or the latest one before it; latest draw if the state has no midday).
+   1. Seed = the hit typed in, otherwise the state's Midday or Evening (button) on the chosen date (or the latest one before it; latest draw if the state has no midday).
    2. Rundown: seed, then +1 to every digit (ones place only) for 10 rows, then back to the seed.
    3. GA date digit = last digit of the month + last digit of the day (Nov 27 -> 1 + 7 = 8); if that is 10 or more, its last digit.
    4. Mark every row holding the date digit; also mark the rows right above and below (the surrounding zone).
@@ -12,6 +12,7 @@ const C = window.GA_CFG || window.GRID_CFG; if(!C) return;
 const N = C.N, $g = id => document.getElementById(id), srt = n => n.split('').sort().join('');
 const up = n => n.split('').map(d => (+d + 1) % 10).join(''), mir = n => n.split('').map(d => (+d + 5) % 10).join('');
 const today = () => C.today ? C.today() : new Date().toLocaleDateString('en-CA', {timeZone:'America/Chicago'});
+let slot = (function(){ try{ return localStorage.getItem('gaSlot') || 'm'; }catch(e){ return 'm'; } })();
 const slotName = s => s === 'm' ? 'Midday' : s === 'e' ? 'Evening' : (s || '');
 function seqOf(c){ return (C.seq()[c] || []).slice().sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.s === b.s ? 0 : a.s === 'm' ? -1 : 1)); }
 function dateDigit(iso){ const m = +iso.slice(5,7) % 10, d = +iso.slice(8,10) % 10; return {m, d, sum:m + d, digit:(m + d) % 10}; }
@@ -47,31 +48,34 @@ function mount(){
   const host = $g('gaHost'); if(!host || $g('gaOut')) return !!host;
   host.innerHTML = '<div class="controls" style="margin-top:0;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">'+
     '<label>State <select id="gaState"><option value="">&mdash; pick a state &mdash;</option></select></label>'+
-    '<label>Hit <input id="gaSeed" inputmode="numeric" maxlength="'+N+'" placeholder="latest Midday" style="width:'+(70+N*8)+'px"></label>'+
+    '<span class="chips" style="display:inline-flex;gap:6px" role="group" aria-label="Draw"><button type="button" class="chip" data-gaslot="m">Midday</button><button type="button" class="chip" data-gaslot="e">Evening</button></span>'+
+    '<label>Hit <input id="gaSeed" inputmode="numeric" maxlength="'+N+'" placeholder="that draw" style="width:'+(70+N*8)+'px"></label>'+
     '<label>Date <input type="date" id="gaDate" style="width:auto"></label>'+
     '<label>Showing a lot <input id="gaShow" placeholder="'+(N===3?'254 580':'2717 1767')+'" style="width:130px"></label>'+
     '<label>List size <select id="gaSize">'+[8,10,12,15].map(k => '<option'+(k===12?' selected':'')+'>'+k+'</option>').join('')+'</select></label>'+
-    '</div><div id="gaOut"><div class="empty note">Pick a state (uses its latest Midday) or type a hit.</div></div>';
+    '</div><div id="gaOut"><div class="empty note">Pick a state (uses that date&rsquo;s Midday or Evening) or type a hit.</div></div>';
   ['gaState','gaDate','gaSize'].forEach(id => $g(id).onchange = render);
   $g('gaSeed').oninput = () => { const el = $g('gaSeed'); el.value = (el.value.match(/\d/g)||[]).join('').slice(0,N); if(el.value.length === N || !el.value) render(); };
   $g('gaShow').oninput = () => render();
+  host.querySelectorAll('[data-gaslot]').forEach(b => b.onclick = () => { slot = b.dataset.gaslot; try{ localStorage.setItem('gaSlot', slot); }catch(e){} render(); });
   $g('gaDate').value = today();
   return true;
 }
 let lastCount = -1;
 function render(){
   if(!mount()) return;
+  document.querySelectorAll('[data-gaslot]').forEach(b => { const on = b.dataset.gaslot === slot; b.classList.toggle('hot', on); b.setAttribute('aria-pressed', on); });
   const sel = $g('gaState'), S = C.seq(), keys = Object.keys(S).filter(c => (S[c]||[]).length).sort((a,b) => C.name(a).localeCompare(C.name(b)));
   if(sel.options.length - 1 !== keys.length){ const keep = sel.value; sel.innerHTML = '<option value="">&mdash; pick a state &mdash;</option>'+keys.map(c => '<option value="'+c+'">'+C.name(c)+'</option>').join(''); if(keep) sel.value = keep; }
   const out = $g('gaOut'), st = sel.value, typed = $g('gaSeed').value.trim(), iso = $g('gaDate').value || today(), size = +$g('gaSize').value || 12;
   const showing = ($g('gaShow').value.match(/\d+/g) || []).filter(n => n.length === N);
   let seed = '', src = null;
   if(typed.length === N) seed = typed;
-  else if(st){ const q = seqOf(st).filter(x => x.d <= iso); src = [...q].reverse().find(x => x.s === 'm') || q[q.length-1]; if(src) seed = src.n; }   // that date's Midday (or the latest one before it), not always the newest draw
-  if(seed.length !== N){ out.innerHTML = '<div class="empty note">Pick a state (uses its latest Midday) or type a '+N+'-digit hit.</div>'; return; }
+  else if(st){ const q = seqOf(st).filter(x => x.d <= iso); src = [...q].reverse().find(x => x.s === slot) || q[q.length-1]; if(src) seed = src.n; }   // that date's Midday or Evening (Marcus picks), or the latest one before it
+  if(seed.length !== N){ out.innerHTML = '<div class="empty note">Pick a state (uses that date&rsquo;s Midday or Evening) or type a '+N+'-digit hit.</div>'; return; }
   const G = build(seed, iso, showing, size, st, src);
   let h = '<div class="note" style="margin:0 0 6px"><b>Date sum for '+iso.slice(5).replace('-','/')+' = '+G.DD.m+' + '+G.DD.d+' = '+G.DD.sum+'</b>'+(G.DD.sum >= 10 ? ' &rarr; digit <b>'+G.dg+'</b>' : '')+
-    ' &nbsp;&middot;&nbsp; Seed used: <b>'+seed+'</b> '+(src ? '('+C.name(st)+' '+slotName(src.s)+' '+src.d.slice(5)+')'+(src.d < iso ? ' &mdash; no Midday on '+iso.slice(5).replace('-','/')+' yet, so the latest one before it' : '') : '(typed &mdash; clear the Hit box to use that date&rsquo;s Midday)')+'</div>';
+    ' &nbsp;&middot;&nbsp; Seed used: <b>'+seed+'</b> '+(src ? '('+C.name(st)+' '+slotName(src.s)+' '+src.d.slice(5)+')'+(src.d < iso || src.s !== slot ? ' &mdash; no '+slotName(slot)+' on '+iso.slice(5).replace('-','/')+' yet, so the latest draw before it' : '') : '(typed &mdash; clear the Hit box to use that date&rsquo;s '+slotName(slot)+')')+'</div>';
   h += '<div class="grh">Full rundown &mdash; +1 to every digit</div><table class="garun" style="border-collapse:collapse;margin:2px 0 8px"><tbody>'+G.R.map((n, i) => {
     const m = G.marked.has(i), z = G.zone.has(i);
     return '<tr class="'+(m ? 'gam' : z ? 'gaz' : '')+'"><td class="gan" data-n="'+n+'">'+n+'</td><td class="gat">'+(i === 0 ? 'seed' : i === 10 ? 'back to the seed' : '')+(m ? (i===0||i===10?' &middot; ':'')+'&larr; contains '+G.dg : z ? (i===0||i===10?' &middot; ':'')+'surrounding row' : '')+'</td></tr>'; }).join('')+'</tbody></table>';
