@@ -304,7 +304,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pDS"><summary><h2>Date sums</h2><span class="sub">every version from Pick 3 and Pick 4, plus last digit triads for Pick 5, graded side by side</span></summary>
+<details class="panel" open id="pDS"><summary><h2>Date sums</h2><span class="sub">every version from Pick 3 and Pick 4 plus last digit triads &mdash; tap a sum to see its hottest numbers from every system</span></summary>
   <div class="pbody">
     <div class="ctl">
       <label>Version <select id="dsVer">
@@ -321,6 +321,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
       <label>Count <select id="dsState"></select></label>
     </div>
     <div id="dsOut"><div class="empty">Loading draws&hellip;</div></div>
+    <div id="dsHot"></div>
     <div class="sub-h">Which date sum is best? Every version on every draw on file</div>
     <div id="dsCard"></div>
     <div class="note">Leave Day blank to follow "Draws for" at the top. Last digit triads: the date's last digit and its mirror (0&harr;5 1&harr;6 2&harr;7 3&harr;8 4&harr;9) made into threes &mdash; the 26th &rarr; 666xx 111xx 616xx 116xx. Last digit sum pairs and date sum pairs are the Pick 4 rules with any three other digits. Sums add the date's digits; a Pick 5 number's digits add to 0&ndash;45.</div>
@@ -476,7 +477,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
 <script src="grid-1.js"></script>
 <script>window.GA_CFG = { N:5, seq:() => SEQ, name:c => nm(c), look:n => openLook(n), today:() => todayCT() };
 window.gaPlayBoxes = (n, iso) => window.gaBuild ? window.gaBuild(n, iso, [], 12, null, null).list.map(x => x.n.split('').sort().join('')) : [];</script>
-<script src="garun-1.js?v=1128b"></script>
+<script src="garun-1.js?v=1128c"></script>
 <script src="asof-1.js?v=1"></script>
 
 

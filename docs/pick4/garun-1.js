@@ -3,7 +3,7 @@
    1. Seed = the hit typed in, otherwise the state's latest Midday (latest draw if the state has no midday).
    2. Rundown: seed, then +1 to every digit (ones place only) for 10 rows, then back to the seed.
    3. GA date digit = last digit of the month + last digit of the day (Nov 27 -> 1 + 7 = 8); if that is 10 or more, its last digit.
-   4. Mark every row holding the date digit; also mark the rows right above and below (the surrounding zone).
+   4. Mark every row holding the date digit (the digit itself is circled); also mark the rows right above and below (the surrounding zone).
    5. Play list (8-15): numbers he says are showing a lot, the marked rows, their mirrors (+5), the surrounding rows,
       then their mirrors. Pairs with the date digit are listed beside it, ranked by how often they came in that state's last 30 draws.
    A filter only: it does not change the odds. */
@@ -74,7 +74,7 @@ function render(){
     ' &nbsp;&middot;&nbsp; Seed used: <b>'+seed+'</b> '+(src ? '('+C.name(st)+' '+slotName(src.s)+' '+src.d.slice(5)+')' : '(typed)')+'</div>';
   h += '<div class="grh">Full rundown &mdash; +1 to every digit</div><table class="garun" style="border-collapse:collapse;margin:2px 0 8px"><tbody>'+G.R.map((n, i) => {
     const m = G.marked.has(i), z = G.zone.has(i);
-    return '<tr class="'+(m ? 'gam' : z ? 'gaz' : '')+'"><td class="gan" data-n="'+n+'">'+n+'</td><td class="gat">'+(i === 0 ? 'seed' : i === 10 ? 'back to the seed' : '')+(m ? (i===0||i===10?' &middot; ':'')+'&larr; contains '+G.dg : z ? (i===0||i===10?' &middot; ':'')+'surrounding row' : '')+'</td></tr>'; }).join('')+'</tbody></table>';
+    return '<tr class="'+(m ? 'gam' : z ? 'gaz' : '')+'"><td class="gan" data-n="'+n+'">'+(m ? n.split('').map(ch => ch === G.dg ? '<span class="gac">'+ch+'</span>' : ch).join('') : n)+'</td><td class="gat">'+(i === 0 ? 'seed' : i === 10 ? 'back to the seed' : '')+(m ? (i===0||i===10?' &middot; ':'')+'&larr; contains '+G.dg : z ? (i===0||i===10?' &middot; ':'')+'surrounding row' : '')+'</td></tr>'; }).join('')+'</tbody></table>';
   if(G.after.length) h += '<div class="note" style="margin:0 0 8px">Since the seed in '+C.name(st)+': '+G.after.map(a => '<b>'+a.x.n+'</b> ('+slotName(a.x.s)+' '+a.x.d.slice(5)+')'+(a.best.k >= N-1 ? ' &mdash; '+(a.best.k === N ? 'same box as' : 'close to')+' <b>'+a.best.n+'</b> ('+a.rowTag+' row)' : '')).join(' &middot; ')+'</div>';
   h += '<div class="grh">Prioritized play list ('+G.list.length+')</div><div class="grfull">'+G.list.map(x => '<span class="grchip'+(x.why.startsWith('marked') ? ' m' : '')+'" data-n="'+x.n+'" title="'+x.why+'">'+x.n+'<small> '+x.why+'</small></span>').join('')+'</div>';
   if(G.pairs.length) h += '<div class="note" style="margin-top:6px">Pairs with the '+G.dg+': '+G.pairs.map(([p, c]) => '<b>'+p+'x'.repeat(N-2)+'</b>'+(st ? ' ('+c+' of '+C.name(st)+'&rsquo;s last '+G.recentN+')' : '')).join(' &middot; ')+'</div>';
@@ -84,7 +84,7 @@ function render(){
 }
 const css = document.createElement('style');
 css.textContent = '.garun td{padding:2px 8px;font-size:13px}.garun .gan{font-family:\'Roboto Mono\',monospace;font-size:18px;letter-spacing:.1em;cursor:pointer}'+
- '.garun tr.gam .gan{font-weight:700;background:rgba(192,57,43,.14);border-radius:4px;box-shadow:inset 0 0 0 2px #C0392B}.garun tr.gam .gat{color:#C0392B;font-weight:600}'+
+ '.garun tr.gam .gan{font-weight:700}.garun .gac{display:inline-block;box-sizing:border-box;min-width:1.4em;height:1.4em;line-height:1.25em;text-align:center;letter-spacing:0;margin-right:.1em;border:2px solid #C0392B;border-radius:50%;color:#C0392B}.garun tr.gam .gat{color:#C0392B;font-weight:600}'+
  '.garun tr.gaz .gan{background:rgba(183,121,31,.14)}.garun tr.gaz .gat{color:#8A4B00}.garun .gat{color:var(--ink-soft,#666)}'+
  '.grh{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.09em;font-size:11px;color:var(--ink-soft,#666);margin:10px 0 4px}'+
  '.grfull{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.grchip{font-family:\'Roboto Mono\',monospace;font-size:14px;border:1px solid rgba(0,0,0,.18);border-radius:4px;padding:2px 6px;cursor:pointer}'+
