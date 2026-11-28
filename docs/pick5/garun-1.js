@@ -1,6 +1,6 @@
 /* ===== GA Rundown — "Grid System" / photo system / circled system (Marcus, Nov 27 2026) =====
    A SEPARATE system. It shares no rules with the Master Grid or the original Date Sum system; it only reads the draws.
-   1. Seed = the hit typed in, otherwise the state's latest Midday (latest draw if the state has no midday).
+   1. Seed = the hit typed in, otherwise the state's Midday on the chosen date (or the latest one before it; latest draw if the state has no midday).
    2. Rundown: seed, then +1 to every digit (ones place only) for 10 rows, then back to the seed.
    3. GA date digit = last digit of the month + last digit of the day (Nov 27 -> 1 + 7 = 8); if that is 10 or more, its last digit.
    4. Mark every row holding the date digit; also mark the rows right above and below (the surrounding zone).
@@ -30,7 +30,7 @@ function build(seed, iso, showing, size, st, since){
   zn.forEach(n => add(n, 'surrounding row'));
   zn.forEach(n => add(mir(n), 'mirror of '+n));
   /* pairs with the date digit, from the marked + surrounding rows, ranked by that state's last 30 draws */
-  const recent = st ? seqOf(st).slice(-30) : [], pc = {};
+  const sq = st ? seqOf(st) : [], cut = since ? sq.indexOf(since) + 1 : sq.filter(x => x.d <= iso).length, recent = sq.slice(0, cut).slice(-30), pc = {};   // only draws up to the seed
   for(const n of mk.concat(zn)) for(const ch of n){ if(ch === dg && n.split(dg).length <= 2) continue; const p = [dg, ch].sort().join(''); pc[p] = 0; }
   for(const x of recent) for(const p in pc) if(shares(p, x.n) === 2) pc[p]++;
   const pairs = Object.entries(pc).sort((a,b) => b[1]-a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 4);
@@ -67,11 +67,11 @@ function render(){
   const showing = ($g('gaShow').value.match(/\d+/g) || []).filter(n => n.length === N);
   let seed = '', src = null;
   if(typed.length === N) seed = typed;
-  else if(st){ const q = seqOf(st); src = [...q].reverse().find(x => x.s === 'm') || q[q.length-1]; if(src) seed = src.n; }
+  else if(st){ const q = seqOf(st).filter(x => x.d <= iso); src = [...q].reverse().find(x => x.s === 'm') || q[q.length-1]; if(src) seed = src.n; }   // that date's Midday (or the latest one before it), not always the newest draw
   if(seed.length !== N){ out.innerHTML = '<div class="empty note">Pick a state (uses its latest Midday) or type a '+N+'-digit hit.</div>'; return; }
   const G = build(seed, iso, showing, size, st, src);
   let h = '<div class="note" style="margin:0 0 6px"><b>Date sum for '+iso.slice(5).replace('-','/')+' = '+G.DD.m+' + '+G.DD.d+' = '+G.DD.sum+'</b>'+(G.DD.sum >= 10 ? ' &rarr; digit <b>'+G.dg+'</b>' : '')+
-    ' &nbsp;&middot;&nbsp; Seed used: <b>'+seed+'</b> '+(src ? '('+C.name(st)+' '+slotName(src.s)+' '+src.d.slice(5)+')' : '(typed)')+'</div>';
+    ' &nbsp;&middot;&nbsp; Seed used: <b>'+seed+'</b> '+(src ? '('+C.name(st)+' '+slotName(src.s)+' '+src.d.slice(5)+')'+(src.d < iso ? ' &mdash; no Midday on '+iso.slice(5).replace('-','/')+' yet, so the latest one before it' : '') : '(typed &mdash; clear the Hit box to use that date&rsquo;s Midday)')+'</div>';
   h += '<div class="grh">Full rundown &mdash; +1 to every digit</div><table class="garun" style="border-collapse:collapse;margin:2px 0 8px"><tbody>'+G.R.map((n, i) => {
     const m = G.marked.has(i), z = G.zone.has(i);
     return '<tr class="'+(m ? 'gam' : z ? 'gaz' : '')+'"><td class="gan" data-n="'+n+'">'+n+'</td><td class="gat">'+(i === 0 ? 'seed' : i === 10 ? 'back to the seed' : '')+(m ? (i===0||i===10?' &middot; ':'')+'&larr; contains '+G.dg : z ? (i===0||i===10?' &middot; ':'')+'surrounding row' : '')+'</td></tr>'; }).join('')+'</tbody></table>';
