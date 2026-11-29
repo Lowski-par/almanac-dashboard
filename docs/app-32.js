@@ -3883,13 +3883,29 @@ const BF_RULES = [
   { from:['086'], to:['881','886'], who:'Yvonne' },
   { from:['816'], to:['887','882'], who:'Yvonne' }
 ];
+/* Marcus's pattern rules (Nov 28 2026): pairs and sums, any order, Pick 3 and Pick 4 scored separately.
+   68x/68xx brings 79x/79xx · sum 8 brings sum 10 and sum 10 brings sum 8 · 56 brings 33/88 · 18 brings 29.
+   Each is a list of every box that fits, so the fact check below scores it like any other row. */
+(function(){
+  const boxes = g => { const o = []; const go = (s, m) => { if(s.length === g){ o.push(s); return; } for(let d = m; d <= 9; d++) go(s + d, d); }; go('', 0); return o; };
+  const has = (n, p) => { const L = n.split(''); for(const ch of p){ const i = L.indexOf(ch); if(i < 0) return false; L.splice(i, 1); } return true; };
+  const sum = n => n.split('').reduce((a, d) => a + +d, 0);
+  [3, 4].forEach(g => {
+    const B = boxes(g), x = 'x'.repeat(g - 2), note = g === 4 ? 'Pick 4' : 'Pick 3';
+    const P = (from, to, fl, tl, both) => BF_RULES.push({ from:B.filter(from), to:B.filter(to), fromLabel:fl, label:tl, who:'Marcus', note, pat:true, both:!!both });
+    P(n => has(n,'68'), n => has(n,'79'), '68'+x, '79'+x);
+    P(n => sum(n) === 8, n => sum(n) === 10, 'sum 8', 'sum 10', true);
+    P(n => has(n,'56'), n => has(n,'33') || has(n,'88'), '56'+x, '33'+x+' &middot; 88'+x);
+    P(n => has(n,'18'), n => has(n,'29'), '18'+x, '29'+x);
+  });
+})();
 const BF_HITTERS = ['810','813','523','975','621','603','106','817','819','201','423','527','104','896','701'];
 /* each direction of a both-ways pair is its own row so it is scored on its own */
 function bfRows(){
   const out = [];
   BF_RULES.forEach((r,i) => {
     out.push({ id:i+'a', ...r });
-    if(r.both) out.push({ id:i+'b', ...r, from:r.to, to:r.from });
+    if(r.both) out.push({ id:i+'b', ...r, from:r.to, to:r.from, ...(r.pat ? { fromLabel:r.label, label:r.fromLabel } : {}) });
   });
   return out;
 }
@@ -3949,17 +3965,20 @@ function renderBringsFollows(){
   const winTxt = W === 0 ? 'the same day' : W === 1 ? '1 day' : W + ' days';
   const rows = bfRows();
   const fromTxt = r => r.fromLabel || r.from.join(' &middot; ');
-  const toTxt = r => r.label && !r.both ? r.label : r.to.join(' &middot; ');
+  const toTxt = r => r.label && (!r.both || r.pat) ? r.label : r.to.join(' &middot; ');
 
   /* watch now: a number fell inside the window and its followers are still live */
   /* one card per draw: 519 and 951 are the same box, so a 195 fires both rows and
      their followers go on one card */
-  const liveBy = new Map(), cameBy = new Map();
+  const liveBy = new Map(), cameBy = new Map(), bfOpenSet = new Set();
+  const patNow = [];
   rows.forEach(r => {
     const sc = bfScore(r, D.dates[Math.max(0, D.dates.length - 1 - W)], W, same);
+    if(r.pat){ patNow.push({ r, open: sc.fires.filter(f => !f.hit && f.open), done: sc.fires.filter(f => f.hit) }); return; }
     sc.fires.forEach(f => {
       if(f.hit){ const k = f.h.t+'|'+f.h.c+'|'+f.h.k+'|'+f.h.g+'>'+f.hit.t+'|'+f.hit.c+'|'+f.hit.k+'|'+f.hit.g; if(!cameBy.has(k)) cameBy.set(k, { r, f }); }
       else if(f.open){
+        if(!r.pat) r.to.forEach(t => { if(t.length === 3) bfOpenSet.add(sortD(t)); });
         const x = liveBy.get(f.h);
         if(!x) liveBy.set(f.h, { r: { ...r, to: r.to.slice() }, f });
         else { r.to.forEach(t => { if(x.r.to.indexOf(t) < 0) x.r.to.push(t); }); x.r.label = null; }
@@ -3968,25 +3987,31 @@ function renderBringsFollows(){
   });
   const live = [...liveBy.values()], came = [...cameBy.values()];
   /* still-open Pick 3 follow numbers, boxed, for the Matches panel */
-  BF_OPEN = [...new Set(live.flatMap(x => x.r.to.filter(t => t.length === 3).map(sortD)))];
+  BF_OPEN = [...bfOpenSet];   /* pattern rules stay off the Matches / Consensus votes (too wide) */
   live.sort((a,b) => b.f.h.t - a.f.h.t);
   came.sort((a,b) => b.f.hit.t - a.f.hit.t);
   const left = f => { const n = f.h.di + W - (D.dates.length - 1); return n <= 0 ? 'last day' : n + ' day' + (n>1?'s':'') + ' left'; };
   const card = (x, done) => {
     const f = x.f, h = f.h;
-    const tgt = x.r.label && !x.r.both ? x.r.label : x.r.to.join(' &middot; ');
+    const tgt = x.r.label && (!x.r.both || x.r.pat) ? x.r.label : x.r.to.join(' &middot; ');
     return '<div class="bfcard'+(done?' done':'')+'">'+
       '<div class="bftgt">'+(done
         ? '<span class="chip gone">'+f.hit.n+'<span class="mk x">&#10005;</span></span>'
-        : x.r.to.map(t => '<span class="chip mrbig" style="cursor:pointer" onclick="openLookup(\''+t+'\')" title="tap to look up '+t+'">'+t+'<span class="mk ok">&#10003;</span></span>').join(''))+'</div>'+
+        : x.r.pat ? '<span class="chip mrbig">'+tgt+'<span class="mk ok">&#10003;</span></span>' : x.r.to.map(t => '<span class="chip mrbig" style="cursor:pointer" onclick="openLookup(\''+t+'\')" title="tap to look up '+t+'">'+t+'<span class="mk ok">&#10003;</span></span>').join(''))+'</div>'+
       '<div class="bfwhy"><b>'+h.n+'</b> '+nm(h.c)+' '+slot(h)+' '+lab(h.date)+
       (x.r.from[0]==='TRIPLE' ? ' (triple)' : '')+
       (done ? ' &rarr; came '+nm(f.hit.c)+' '+slot(f.hit)+' '+lab(f.hit.date)
-            : ' &middot; '+(x.r.label && !x.r.both ? tgt+' &middot; ' : '')+left(f))+'</div></div>';
+            : ' &middot; '+(x.r.label && !x.r.both && !x.r.pat ? tgt+' &middot; ' : '')+left(f))+'</div></div>';
   };
   let h = '<div class="sub-h">Watch now &mdash; '+live.length+' still open</div>';
   h += live.length ? '<div class="bfgrid">'+live.slice(0, 40).map(x => card(x,false)).join('')+'</div>'
     : '<div class="empty">Nothing on the list fell in the last '+winTxt+'.</div>';
+  if(patNow.length) h += '<div class="sub-h">Pattern rules &mdash; pairs and sums, last '+winTxt+'</div><div class="lpwrap"><table class="lp bft"><thead><tr><th>When this falls</th><th></th><th>Watch for</th><th>Still open</th><th>Already followed</th></tr></thead><tbody>'+
+    patNow.map(p => { const o = p.open.slice().sort((a,b) => b.h.t - a.h.t);
+      return '<tr><td class="dnum">'+fromTxt(p.r)+' <span class="rwide">'+p.r.note+'</span></td><td class="bfarrow">&rarr;</td><td class="dnum">'+toTxt(p.r)+'</td>'+
+        '<td class="bfwho"><b>'+o.length+'</b>'+(o.length ? ': '+o.slice(0, 6).map(f => f.h.n+' '+nm(f.h.c)+' '+slot(f.h)+' '+lab(f.h.date)).join(', ')+(o.length > 6 ? ' &hellip;' : '') : '')+'</td>'+
+        '<td class="bfwho"><b>'+p.done.length+'</b>'+(p.done.length ? ': '+p.done.slice(-3).map(f => f.h.n+' &rarr; '+f.hit.n+' '+nm(f.hit.c)).join(', ') : '')+'</td></tr>'; }).join('')+
+    '</tbody></table></div><div class="bfread">These fall often (a pair like 68 is in about 1 of every 18 Pick 3 draws), so each one shows as a count here instead of a card. Tested on every draw Oct 2025 &ndash; Nov 2026, same state, next 3 days: every one of them came at about chance (0.91&ndash;1.06&times; for Pick 3, 0.97&ndash;1.02&times; for Pick 4; the sum rules swung 0.80&ndash;1.18&times; on small Pick 4 counts and flipped between halves of the year). Their running record is in the fact check below.</div>';
   if(came.length) h += '<div class="sub-h">Already followed &mdash; '+came.length+'</div><div class="bfgrid">'+came.slice(0, 24).map(x => card(x,true)).join('')+'</div>';
 
   /* the list with its record: last week and the whole loaded year */
@@ -3998,7 +4023,7 @@ function renderBringsFollows(){
   let wk = { f:0, h:0, e:0 }, yr = { f:0, h:0, e:0 };
   const trs = rows.map(r => {
     const a = bfScore(r, weekFrom, W, same), b = bfScore(r, yearFrom, W, same);
-    wk.f += a.fires.length; wk.h += a.hits; wk.e += a.exp; yr.f += b.fires.length; yr.h += b.hits; yr.e += b.exp;
+    if(!r.pat){ wk.f += a.fires.length; wk.h += a.hits; wk.e += a.exp; yr.f += b.fires.length; yr.h += b.hits; yr.e += b.exp; }   /* totals stay the number list's */
     return '<tr><td class="dnum">'+fromTxt(r)+'</td><td class="bfarrow">&rarr;</td><td class="dnum">'+toTxt(r)+
       (r.note ? ' <span class="rwide">'+r.note+'</span>' : '')+'</td>'+
       '<td>'+a.fires.length+'</td><td><b>'+a.hits+'</b></td><td>'+a.exp.toFixed(1)+'</td><td>'+verdict(a.hits, a.exp)+'</td>'+
