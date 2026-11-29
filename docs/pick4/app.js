@@ -100,9 +100,10 @@ function chip(n, cls, mk){ return `<span class="chip ${cls||''}" onclick="useSee
 function showTab(t){
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===t));
   document.querySelectorAll('section[id^=tab-]').forEach(s => s.hidden = !(s.id === 'tab-'+t || s.dataset.with === t));
-  try{ localStorage.setItem('p4tab', t); }catch(e){}
+  try{ localStorage.setItem('p4tab2', t); }catch(e){}
   if(t === 'log') renderHitLog();
   if(t === 'grid') renderGrid();
+  try{ const md = document.getElementById('moreTabs'), b = md && md.querySelector('[data-tab="'+t+'"]'); if(b) md.open = true; }catch(e){}
 }
 function initControls(){
   const last = DATES[DATES.length-1];
@@ -1395,7 +1396,7 @@ function renderNeedScore(){
 }
 
 /* ---------- boot ---------- */
-try{ const t = localStorage.getItem('p4tab'); if(t) showTab(t); }catch(e){}
+try{ const t = localStorage.getItem('p4tab2'); if(t) showTab(t); }catch(e){}
 loadFeed(false);
 setInterval(() => loadFeed(false), 30*60*1000);
 

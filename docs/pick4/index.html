@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Roboto+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<style>
+.todayhint{font-size:13px;line-height:1.5;margin:0 0 10px}
+details.moretabs{margin:-6px 0 16px}
+details.moretabs>summary{cursor:pointer;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--ink-soft);padding:4px 0}
+details.moretabs .tabs{margin:6px 0 0}
+</style>
 </head><body>
 <div class="mast"><div class="mast-in">
   <h1>Pick 4 Ya Heard Me</h1>
@@ -21,7 +27,29 @@
       <button class="ghost" id="feedSync" onclick="loadFeed(true)">Sync now</button></div>
   </div>
 
-  <div class="card" id="hotCard">
+  <div class="todayhint"><b>Start here:</b> Today&rsquo;s board (Consensus) ranks the numbers most systems agree on &mdash; pick a state for its own list. Your main tools are the next tabs. Everything else is under <b>More tools &amp; tests</b>; it keeps running and voting even when it&rsquo;s closed.</div>
+  <div class="tabs">
+    <button class="ghost on" data-tab="cons" onclick="showTab('cons')">Today&rsquo;s board</button>
+    <button class="ghost" data-tab="drew" onclick="showTab('drew')">What Every State Drew</button>
+    <button class="ghost" data-tab="grid" onclick="showTab('grid')">Grid + GA Rundown</button>
+    <button class="ghost" data-tab="sums" onclick="showTab('sums')">Date Sums</button>
+    <button class="ghost" data-tab="grand" onclick="showTab('grand')">100 Grand</button>
+    <button class="ghost" data-tab="sf" onclick="showTab('sf')">Straight Finder</button>
+  </div>
+  <details class="moretabs" id="moreTabs"><summary>More tools &amp; tests</summary>
+  <div class="tabs">
+    <button class="ghost" data-tab="hot" onclick="showTab('hot')">Hottest board (8 systems)</button>
+    <button class="ghost" data-tab="need" onclick="showTab('need')">State Specific BAAABY</button>
+    <button class="ghost" data-tab="pairs" onclick="showTab('pairs')">Missing Pairs</button>
+    <button class="ghost" data-tab="rel" onclick="showTab('rel')">Relatives</button>
+    <button class="ghost" data-tab="bqe" onclick="showTab('bqe')">Big Quad Energy</button>
+    <button class="ghost" data-tab="mly" onclick="showTab('mly')">My Lil Yeah</button>
+    <button class="ghost" data-tab="mirr" onclick="showTab('mirr')">Mirror Doubles</button>
+    <button class="ghost" data-tab="vibes" onclick="showTab('vibes')">Vibrations</button>
+    <button class="ghost" data-tab="log" onclick="showTab('log')">Hit Log</button>
+  </div></details>
+
+  <section id="tab-hot" class="card" hidden><div id="hotCard">
     <h2>Hottest numbers &mdash; most convergence <span class="count" id="hotCount"></span></h2>
     <div class="note" style="margin:0 0 8px">Every column reads into this board. Eight systems vote: <b>G</b> 100 Grand and its Relatives, <b>Q</b> Big Quad Energy, <b>Y</b> My Lil Yeah, <b>P</b> Missing Pairs / triads (longest out), <b>N</b> neighbors (one digit mirrored or &plusmn;1) that fell in the last 2 days, <b>V</b> Vibrations of the last 2 days&rsquo; draws, <b>M</b> Mirror Doubles set mates that came, <b>S</b> today&rsquo;s Date Sum &mdash; all built from What Every State Drew. Each system ranks a number only against numbers of its own type, so <b>triples, quads and doubles compete with singles</b> instead of being buried by them. The number shown is the <b>Straight Finder</b> pick: the arrangement out longest in the region. Numbers that already came in the window are left off.</div>
     <div class="controls" style="margin-top:0">
@@ -33,27 +61,12 @@
     <div id="hotBoard"></div>
     <div id="hotScore" class="note"></div>
     <div class="legend"><span><b style="color:var(--pen)">&#9632; Red</b> &mdash; top 6 most converged</span><span><b style="color:var(--mark-o)">&#9632; Orange</b> &mdash; next 6</span><span><b>G Q Y P N V M S</b> &mdash; which systems point here</span><span>score out of 8 &middot; &ldquo;straight out&rdquo; = days since that exact arrangement came in the region &middot; tap to make it the seed</span></div>
-  </div>
+  </div></section>
 
-  <div class="tabs">
-    <button class="ghost on" data-tab="drew" onclick="showTab('drew')">What Every State Drew</button>
-    <button class="ghost" data-tab="sums" onclick="showTab('sums')">Date Sums</button>
-    <button class="ghost" data-tab="pairs" onclick="showTab('pairs')">Missing Pairs</button>
-    <button class="ghost" data-tab="vibes" onclick="showTab('vibes')">Vibrations</button>
-    <button class="ghost" data-tab="grand" onclick="showTab('grand')">100 Grand</button>
-    <button class="ghost" data-tab="rel" onclick="showTab('rel')">Relatives</button>
-    <button class="ghost" data-tab="bqe" onclick="showTab('bqe')">Big Quad Energy</button>
-    <button class="ghost" data-tab="sf" onclick="showTab('sf')">Straight Finder</button>
-    <button class="ghost" data-tab="mly" onclick="showTab('mly')">My Lil Yeah</button>
-    <button class="ghost" data-tab="need" onclick="showTab('need')">State Specific BAAABY</button>
-    <button class="ghost" data-tab="mirr" onclick="showTab('mirr')">Mirror Doubles</button>
-    <button class="ghost" data-tab="grid" onclick="showTab('grid')">Grid Rundown</button>
-    <button class="ghost" data-tab="cons" onclick="showTab('cons')">Consensus</button>
-    <button class="ghost" data-tab="log" onclick="showTab('log')">Hit Log</button>
-  </div>
+
 
   <!-- WHAT EVERY STATE DREW -->
-  <section id="tab-drew" class="card">
+  <section id="tab-drew" class="card" hidden>
     <h2>What every state drew <span class="count" id="drewCount"></span></h2>
     <div class="controls">
       <button class="ghost" onclick="stepDate(-1)">&larr; Day</button>
@@ -233,8 +246,8 @@
     <h2 style="margin-top:22px">GA Rundown <span class="count">the Grid System &mdash; photo / circled system: +1 rundown, date sum digit circled, play list</span></h2>
     <div id="gaHost" style="margin-top:10px"></div>
   </section>
-  <section id="tab-cons" class="card" hidden>
-    <h2>Consensus <span class="count">every system together &mdash; numbers ranked by how many systems point at them</span></h2>
+  <section id="tab-cons" class="card">
+    <h2>Today&rsquo;s board &mdash; Consensus <span class="count">pick a state for its list &middot; every system together &mdash; numbers ranked by how many systems point at them</span></h2>
     <div id="consHost" style="margin-top:10px"></div>
   </section>
   <section id="tab-log" class="card" hidden>
@@ -252,7 +265,7 @@
   </section>
 </div>
 <script src="tree.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=1129t"></script>
 <script src="garun-1.js?v=1128c"></script>
 <script src="cons-p4.js"></script>
 <script src="consensus-1.js"></script>

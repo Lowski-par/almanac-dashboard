@@ -134,6 +134,15 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
 .twc.l3{background:var(--accent);color:var(--accent-ink)}
 .twc.sel{border-color:var(--ink);font-weight:600}
 .twc:hover{border-color:var(--accent)}
+.todayhint{font-size:13.5px;color:var(--ink-2);margin:0 0 14px;line-height:1.5}
+details.moredrawer{border:2px solid var(--navy);border-radius:12px;margin:22px 0 14px;background:var(--panel)}
+details.moredrawer>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+details.moredrawer>summary::-webkit-details-marker{display:none}
+details.moredrawer>summary h2{font-size:19px;letter-spacing:.03em;text-transform:uppercase}
+details.moredrawer>summary .sub{font-size:13px;color:var(--muted)}
+details.moredrawer>summary::before{content:"\25B8";color:var(--accent);font-size:14px}
+details.moredrawer[open]>summary::before{content:"\25BE"}
+details.moredrawer .moreinner{padding:0 10px 10px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 
@@ -163,12 +172,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   <button class="btn" id="dayNext" type="button" aria-label="Later day">Later →</button>
 </div>
 
-<details class="panel" open id="pDraws"><summary><h2>What every state drew</h2><span class="sub" id="drawsSub"></span></summary>
-  <div class="pbody">
-  <div class="ctl"><label>States <select id="drawsOnly"><option value="">every state with Pick 4 or Pick 5</option><option value="p5">only the 10 Pick 5 states</option></select></label></div>
-  <div class="tw" id="drawsOut"></div>
-  <div class="note">Pick 4 covers every state, DC, Puerto Rico and Canada. States with more than two Pick 4 draws a day (like Texas, Tennessee, DC and Oregon) list each one in time order under its column. Pick 4 triples are highlighted. For Pick 5, box type shows how many ways the number can be arranged (120-way = all different digits; 60-way = one pair; 5-way = four of a kind). Georgia FIVE has no box bet. Pick 4 history starts June 1, 2026. Tap any number to look it up.</div></div>
-</details>
+<div class="todayhint"><b>Start here:</b> Today&rsquo;s board ranks the numbers most systems agree on. Your systems follow below. Everything else is in <b>More tools &amp; tests</b> at the bottom; it keeps running and voting even when it&rsquo;s closed.</div>
 
 <details class="panel" open id="pBoard"><summary><h2>Today&rsquo;s board</h2><span class="sub">every rundown and every system working together on every draw of the day</span></summary>
   <div class="pbody">
@@ -183,26 +187,15 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pWhy"><summary><h2>Why this number?</h2><span class="sub">everything on this page that points at one number &mdash; for when someone says it&rsquo;s due</span></summary>
+<details class="panel" open id="pDraws"><summary><h2>What every state drew</h2><span class="sub" id="drawsSub"></span></summary>
   <div class="pbody">
-    <div class="ctl">
-      <label>Number <input class="big" id="whyBox" maxlength="5" inputmode="numeric" placeholder="44004"></label>
-      <label>State <select id="whyState"><option value="">All states</option></select></label>
-    </div>
-    <div id="whyOut"><div class="empty">Type a five-digit number, or tap any number on the page.</div></div>
-  </div>
+  <div class="ctl"><label>States <select id="drawsOnly"><option value="">every state with Pick 4 or Pick 5</option><option value="p5">only the 10 Pick 5 states</option></select></label></div>
+  <div class="tw" id="drawsOut"></div>
+  <div class="note">Pick 4 covers every state, DC, Puerto Rico and Canada. States with more than two Pick 4 draws a day (like Texas, Tennessee, DC and Oregon) list each one in time order under its column. Pick 4 triples are highlighted. For Pick 5, box type shows how many ways the number can be arranged (120-way = all different digits; 60-way = one pair; 5-way = four of a kind). Georgia FIVE has no box bet. Pick 4 history starts June 1, 2026. Tap any number to look it up.</div></div>
 </details>
 
-<details class="panel" open id="pMW"><summary><h2>Mirror watch</h2><span class="sub">each state's mirror box from the last week, how many systems back it, whether it came back &mdash; and one flip away</span></summary>
-  <div class="pbody">
-    <div class="ctl">
-      <label>Draws from the last <select id="mwDays"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select></label>
-      <label>Show <select id="mwMin"><option value="4">every draw (4+ systems)</option><option value="5">5+ systems</option><option value="6">6+ systems</option><option value="7">7+ systems</option></select></label>
-    </div>
-    <div id="mwOut"><div class="empty">Loading draws&hellip;</div></div>
-    <div class="sub-h">One flip away</div>
-    <div id="flipOut"></div>
-  </div>
+<details class="panel" open id="pGA"><summary><h2>GA Rundown</h2><span class="sub">the Grid System &mdash; photo / circled system: +1 rundown, date sum digit circled, play list</span></summary>
+  <div class="pbody"><div id="gaHost"></div></div>
 </details>
 
 <details class="panel" open id="pG5"><summary><h2>Grid 5</h2><span class="sub">the Master Grid System for Pick 5: base and mirror grids, every row, column and diagonal, ranked for the state</span></summary>
@@ -222,14 +215,6 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pGA"><summary><h2>GA Rundown</h2><span class="sub">the Grid System &mdash; photo / circled system: +1 rundown, date sum digit circled, play list</span></summary>
-  <div class="pbody"><div id="gaHost"></div></div>
-</details>
-
-<details class="panel" open id="pGW"><summary><h2>Grid + date sum watch</h2><span class="sub">each day's grid numbers that hold its last digit triads, kept open 14 days</span></summary>
-  <div class="pbody"><div id="gwOut"><div class="empty">Loading draws&hellip;</div></div></div>
-</details>
-
 <details class="panel" open id="pEnd"><summary><h2>Endeavor rundowns</h2><span class="sub">your workbook, run on every state's last draw</span></summary>
   <div class="pbody">
     <div class="ctl">
@@ -243,64 +228,6 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
     <div class="sub-h">Every state, from its last draw <span id="endAsOf" style="text-transform:none;letter-spacing:0;font-family:var(--body);color:var(--muted)"></span></div>
     <div class="grid" id="endOut"></div>
     <div class="note"><span class="mk ok">✓</span> green = not come yet in that state since it was worked. <span class="mk x">✕</span> red = already came there. "Came in other states" lists every later draw in any other state that matched one of the boxes, in any order. Pick an earlier day under "Draws for" to see how that day's boxes traveled since. Tap any number to look it up.</div>
-  </div>
-</details>
-
-<details class="panel" open id="pScore"><summary><h2>Endeavor scoreboard</h2><span class="sub">how the workbook has done on real draws</span></summary>
-  <div class="pbody"><div id="scoreOut"></div></div>
-</details>
-
-<details class="panel" open id="pLog"><summary><h2>My play log</h2><span class="sub">what you spend, what you win, and where you stand</span></summary>
-  <div class="pbody">
-    <div id="logTiles"></div>
-    <form id="logForm" class="ctl" autocomplete="off">
-      <label>Date <input type="date" id="lgDate" required></label>
-      <label>State <select id="lgState"><option value="">Any</option></select></label>
-      <label>Played <input id="lgNote" maxlength="80" placeholder="e.g. Endeavor boxes, 8 × $1" style="width:210px"></label>
-      <label>Spent $ <input id="lgSpent" inputmode="decimal" placeholder="0" style="width:80px"></label>
-      <label>Won $ <input id="lgWon" inputmode="decimal" placeholder="0" style="width:80px"></label>
-      <button class="btn primary" type="submit">Add</button>
-      <span id="lgMsg" style="font-size:13px" aria-live="polite"></span>
-    </form>
-    <div class="ctl" id="lgBudgetRow">
-      <label>Monthly budget $ <input id="lgBudget" inputmode="decimal" placeholder="none" style="width:90px"></label>
-      <button class="btn" type="button" id="lgBudgetSave">Save budget</button>
-    </div>
-    <div id="logOut"></div>
-    <div class="note">Your log is saved in this browser only, so nobody else sees it. Each device keeps its own: use Copy log here and Paste log on your other device to move it. "Expected back" uses the average payback of about 50¢ per $1 played.</div>
-  </div>
-</details>
-
-<details class="panel" open id="pLP"><summary><h2>Lottery Post methods</h2><span class="sub">three Pick 5 methods from the forums, worked from every state's last draw</span></summary>
-  <div class="pbody">
-    <div class="ctl">
-      <label>Method <select id="lpSet">
-        <option value="rund">814-style rundown (lakerben)</option>
-        <option value="proj">Digit string projection R2–R8 (adobea78)</option>
-        <option value="wheel">String covering wheel (tokecap)</option>
-      </select></label>
-      <label id="lpIncWrap">Add across <input class="big" id="lpInc" maxlength="5" inputmode="numeric" value="81481" style="width:100px"></label>
-      <button class="btn" type="button" id="lpCopyAll">Copy all states' numbers</button>
-      <span id="lpCopied" style="color:var(--good);font-size:13px" aria-live="polite"></span>
-    </div>
-    <div id="lpHow" class="note" style="margin:0 0 10px"></div>
-    <div id="lpTop"></div>
-    <div class="grid" id="lpOut"></div>
-    <div class="note">Copied lists are plain five-digit numbers separated by spaces, ready to paste into Deflate 5 or Inspector 5 on Lottery Post. <span class="mk ok">✓</span> green = not come yet in that state since it was worked. <span class="mk x">✕</span> red = already came there.</div>
-  </div>
-</details>
-
-<details class="panel" open id="pConv"><summary><h2>Hot list</h2><span class="sub">numbers that two or more systems on this page agree on today</span></summary>
-  <div class="pbody"><div id="convOut"></div></div>
-</details>
-
-<details class="panel" open id="pAIO"><summary><h2>State all-in-one</h2><span class="sub">every system on this page as one unit, for one state</span></summary>
-  <div class="pbody">
-    <div class="ctl">
-      <label>State <select id="aioState"></select></label>
-      <label>Show <select id="aioTop"><option value="10">top 10</option><option value="20" selected>top 20</option><option value="40">top 40</option></select></label>
-    </div>
-    <div id="aioOut"><div class="empty">Loading draws&hellip;</div></div>
   </div>
 </details>
 
@@ -328,7 +255,126 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pMix"><summary><h2>Mirrors</h2><span class="sub">mirror mixes from every draw, and the Mirror Doubles sets</span></summary>
+<details class="panel" open id="pBF"><summary><h2>Brings &amp; follows</h2><span class="sub">your pairings, each graded on every draw on file</span></summary>
+  <div class="pbody">
+    <div id="bfOut"><div class="empty">Loading draws&hellip;</div></div>
+    <div class="sub-h">Try a rule</div>
+    <div class="ctl">
+      <label>Trigger <input id="bfTrig" maxlength="5" inputmode="numeric" placeholder="5231" style="width:80px"></label>
+      <label>Brings <input id="bfFol" placeholder="4444 4449 4499 4999 9999" style="width:260px"></label>
+      <label>Name <input id="bfName" placeholder="Rule #2" style="width:110px"></label>
+      <button class="btn" type="button" id="bfAdd">Grade it</button>
+      <span id="bfMsg" style="color:var(--bad);font-size:13px" aria-live="polite"></span>
+    </div>
+    <div class="note">Four digits mean any fifth digit (5231 covers 52310 through 52319, any order); five digits mean that box. "Came" counts the first follower in the window after the trigger drew; "chance" is how often the same followers show up in that many draws with no trigger at all. A rule beats chance when it is two standard errors ahead in any cell. Rules you grade here stay in this browser; send me the ones that hold up and I will add them for the whole team.</div>
+  </div>
+</details>
+
+<details class="panel" id="pLook"><summary><h2>Look up a number</h2><span class="sub">every time it came, any state</span></summary>
+  <div class="pbody">
+    <div class="ctl"><label>Pick 5, or a front/back 3 or 4 <input class="big" id="lkBox" maxlength="5" inputmode="numeric" placeholder="03888"></label></div>
+    <div id="lkOut"><div class="empty">Type 3, 4 or 5 digits.</div></div>
+  </div>
+</details>
+
+<details class="panel" open id="pWhy"><summary><h2>Why this number?</h2><span class="sub">everything on this page that points at one number &mdash; for when someone says it&rsquo;s due</span></summary>
+  <div class="pbody">
+    <div class="ctl">
+      <label>Number <input class="big" id="whyBox" maxlength="5" inputmode="numeric" placeholder="44004"></label>
+      <label>State <select id="whyState"><option value="">All states</option></select></label>
+    </div>
+    <div id="whyOut"><div class="empty">Type a five-digit number, or tap any number on the page.</div></div>
+  </div>
+</details>
+
+<details class="panel" open id="pSF"><summary><h2>Straight Finder</h2><span class="sub">which way of a Pick 5 is longest out</span></summary>
+  <div class="pbody">
+    <div class="ctl">
+      <label>Number <input class="big" id="sfBox" maxlength="5" inputmode="numeric" placeholder="12345"></label>
+      <label>Draw <select id="sfSlot"><option value="b">Both</option><option value="m">Midday / Day</option><option value="e">Evening / Night</option></select></label>
+      <label>State <select id="sfState"><option value="">All states</option></select></label>
+    </div>
+    <div id="sfOut"><div class="empty">Type a five-digit number.</div></div>
+  </div>
+</details>
+
+<details class="moredrawer" id="moreDrawer"><summary><h2>More tools &amp; tests</h2><span class="sub">mirror watch, scoreboards, play log, Lottery Post methods, hot list, all-in-one, mirrors, pairs, triggers, triple &amp; 10-way watch, state view, methods tested, payouts &mdash; all still feeding Today&rsquo;s board</span></summary><div class="moreinner">
+
+<details class="panel" id="pMW"><summary><h2>Mirror watch</h2><span class="sub">each state's mirror box from the last week, how many systems back it, whether it came back &mdash; and one flip away</span></summary>
+  <div class="pbody">
+    <div class="ctl">
+      <label>Draws from the last <select id="mwDays"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select></label>
+      <label>Show <select id="mwMin"><option value="4">every draw (4+ systems)</option><option value="5">5+ systems</option><option value="6">6+ systems</option><option value="7">7+ systems</option></select></label>
+    </div>
+    <div id="mwOut"><div class="empty">Loading draws&hellip;</div></div>
+    <div class="sub-h">One flip away</div>
+    <div id="flipOut"></div>
+  </div>
+</details>
+
+<details class="panel" id="pGW"><summary><h2>Grid + date sum watch</h2><span class="sub">each day's grid numbers that hold its last digit triads, kept open 14 days</span></summary>
+  <div class="pbody"><div id="gwOut"><div class="empty">Loading draws&hellip;</div></div></div>
+</details>
+
+<details class="panel" id="pScore"><summary><h2>Endeavor scoreboard</h2><span class="sub">how the workbook has done on real draws</span></summary>
+  <div class="pbody"><div id="scoreOut"></div></div>
+</details>
+
+<details class="panel" id="pLog"><summary><h2>My play log</h2><span class="sub">what you spend, what you win, and where you stand</span></summary>
+  <div class="pbody">
+    <div id="logTiles"></div>
+    <form id="logForm" class="ctl" autocomplete="off">
+      <label>Date <input type="date" id="lgDate" required></label>
+      <label>State <select id="lgState"><option value="">Any</option></select></label>
+      <label>Played <input id="lgNote" maxlength="80" placeholder="e.g. Endeavor boxes, 8 × $1" style="width:210px"></label>
+      <label>Spent $ <input id="lgSpent" inputmode="decimal" placeholder="0" style="width:80px"></label>
+      <label>Won $ <input id="lgWon" inputmode="decimal" placeholder="0" style="width:80px"></label>
+      <button class="btn primary" type="submit">Add</button>
+      <span id="lgMsg" style="font-size:13px" aria-live="polite"></span>
+    </form>
+    <div class="ctl" id="lgBudgetRow">
+      <label>Monthly budget $ <input id="lgBudget" inputmode="decimal" placeholder="none" style="width:90px"></label>
+      <button class="btn" type="button" id="lgBudgetSave">Save budget</button>
+    </div>
+    <div id="logOut"></div>
+    <div class="note">Your log is saved in this browser only, so nobody else sees it. Each device keeps its own: use Copy log here and Paste log on your other device to move it. "Expected back" uses the average payback of about 50¢ per $1 played.</div>
+  </div>
+</details>
+
+<details class="panel" id="pLP"><summary><h2>Lottery Post methods</h2><span class="sub">three Pick 5 methods from the forums, worked from every state's last draw</span></summary>
+  <div class="pbody">
+    <div class="ctl">
+      <label>Method <select id="lpSet">
+        <option value="rund">814-style rundown (lakerben)</option>
+        <option value="proj">Digit string projection R2–R8 (adobea78)</option>
+        <option value="wheel">String covering wheel (tokecap)</option>
+      </select></label>
+      <label id="lpIncWrap">Add across <input class="big" id="lpInc" maxlength="5" inputmode="numeric" value="81481" style="width:100px"></label>
+      <button class="btn" type="button" id="lpCopyAll">Copy all states' numbers</button>
+      <span id="lpCopied" style="color:var(--good);font-size:13px" aria-live="polite"></span>
+    </div>
+    <div id="lpHow" class="note" style="margin:0 0 10px"></div>
+    <div id="lpTop"></div>
+    <div class="grid" id="lpOut"></div>
+    <div class="note">Copied lists are plain five-digit numbers separated by spaces, ready to paste into Deflate 5 or Inspector 5 on Lottery Post. <span class="mk ok">✓</span> green = not come yet in that state since it was worked. <span class="mk x">✕</span> red = already came there.</div>
+  </div>
+</details>
+
+<details class="panel" id="pConv"><summary><h2>Hot list</h2><span class="sub">numbers that two or more systems on this page agree on today</span></summary>
+  <div class="pbody"><div id="convOut"></div></div>
+</details>
+
+<details class="panel" id="pAIO"><summary><h2>State all-in-one</h2><span class="sub">every system on this page as one unit, for one state</span></summary>
+  <div class="pbody">
+    <div class="ctl">
+      <label>State <select id="aioState"></select></label>
+      <label>Show <select id="aioTop"><option value="10">top 10</option><option value="20" selected>top 20</option><option value="40">top 40</option></select></label>
+    </div>
+    <div id="aioOut"><div class="empty">Loading draws&hellip;</div></div>
+  </div>
+</details>
+
+<details class="panel" id="pMix"><summary><h2>Mirrors</h2><span class="sub">mirror mixes from every draw, and the Mirror Doubles sets</span></summary>
   <div class="pbody">
     <div class="ctl">
       <label>From <select id="mixState"></select></label>
@@ -346,7 +392,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pPS"><summary><h2>Pair sets &amp; missing pairs</h2><span class="sub">type a pair &rarr; its ten sets; the date's pairs that missed; longest-out triads and fours, one state or all</span></summary>
+<details class="panel" id="pPS"><summary><h2>Pair sets &amp; missing pairs</h2><span class="sub">type a pair &rarr; its ten sets; the date's pairs that missed; longest-out triads and fours, one state or all</span></summary>
   <div class="pbody">
     <div class="ctl">
       <label>State <select id="psState"></select></label>
@@ -362,22 +408,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pBF"><summary><h2>Brings &amp; follows</h2><span class="sub">your pairings, each graded on every draw on file</span></summary>
-  <div class="pbody">
-    <div id="bfOut"><div class="empty">Loading draws&hellip;</div></div>
-    <div class="sub-h">Try a rule</div>
-    <div class="ctl">
-      <label>Trigger <input id="bfTrig" maxlength="5" inputmode="numeric" placeholder="5231" style="width:80px"></label>
-      <label>Brings <input id="bfFol" placeholder="4444 4449 4499 4999 9999" style="width:260px"></label>
-      <label>Name <input id="bfName" placeholder="Rule #2" style="width:110px"></label>
-      <button class="btn" type="button" id="bfAdd">Grade it</button>
-      <span id="bfMsg" style="color:var(--bad);font-size:13px" aria-live="polite"></span>
-    </div>
-    <div class="note">Four digits mean any fifth digit (5231 covers 52310 through 52319, any order); five digits mean that box. "Came" counts the first follower in the window after the trigger drew; "chance" is how often the same followers show up in that many draws with no trigger at all. A rule beats chance when it is two standard errors ahead in any cell. Rules you grade here stay in this browser; send me the ones that hold up and I will add them for the whole team.</div>
-  </div>
-</details>
-
-<details class="panel" open id="pTrig"><summary><h2>Pick 4 → Pick 5 triggers</h2><span class="sub">every Pick 4 triple in any state, and whether that triple showed up in a Pick 5 within 7 days</span></summary>
+<details class="panel" id="pTrig"><summary><h2>Pick 4 → Pick 5 triggers</h2><span class="sub">every Pick 4 triple in any state, and whether that triple showed up in a Pick 5 within 7 days</span></summary>
   <div class="pbody">
     <div class="ctl">
       <label>Show <select id="trWin"><option value="14">last 14 days</option><option value="30">last 30 days</option><option value="60">last 60 days</option><option value="140">since June 1</option></select></label>
@@ -392,7 +423,7 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pTW"><summary><h2>Triple watch</h2><span class="sub">how long each state has gone without three of each digit, and two live tests of "due" and "travel"</span></summary>
+<details class="panel" id="pTW"><summary><h2>Triple watch</h2><span class="sub">how long each state has gone without three of each digit, and two live tests of "due" and "travel"</span></summary>
   <div class="pbody">
     <div id="twTiles"></div>
     <div class="sub-h">Draws since each state last had three of a digit</div>
@@ -416,23 +447,12 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
   </div>
 </details>
 
-<details class="panel" open id="pSeq"><summary><h2>10-way sequence watch</h2><span class="sub">every 10-way hit, and its associated boxes a week before and a week after, all states</span></summary>
+<details class="panel" id="pSeq"><summary><h2>10-way sequence watch</h2><span class="sub">every 10-way hit, and its associated boxes a week before and a week after, all states</span></summary>
   <div class="pbody">
     <div class="ctl"><label>Hits since <select id="seqSince"><option value="2026-01-01">Jan 1, 2026</option><option value="2025-01-01">Jan 1, 2025</option><option value="2024-01-01">Jan 1, 2024</option></select></label></div>
     <div id="seqTiles"></div>
     <div class="tw" id="seqOut"></div>
     <div class="note">For each 10-way number (three of one digit and two of another, like 80808), its associated boxes are every box your methods make from it: Endeavor, the four other workbook rundowns, the mirror, the 814 rundown and the string projection (about 55–60 boxes). "Before" counts how many of those came in any state in the 7 days before the hit; "After" counts the 7 days after. "Random" is how many random boxes of the same types would come in the same number of draws. Weeks still in progress show as partial and are left out of the totals until they finish. Tap a row to see which boxes came.</div>
-  </div>
-</details>
-
-<details class="panel" open id="pSF"><summary><h2>Straight Finder</h2><span class="sub">which way of a Pick 5 is longest out</span></summary>
-  <div class="pbody">
-    <div class="ctl">
-      <label>Number <input class="big" id="sfBox" maxlength="5" inputmode="numeric" placeholder="12345"></label>
-      <label>Draw <select id="sfSlot"><option value="b">Both</option><option value="m">Midday / Day</option><option value="e">Evening / Night</option></select></label>
-      <label>State <select id="sfState"><option value="">All states</option></select></label>
-    </div>
-    <div id="sfOut"><div class="empty">Type a five-digit number.</div></div>
   </div>
 </details>
 
@@ -443,13 +463,6 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
       <label>Pair <select id="prMode"><option value="f">Front pair (1st–2nd digit)</option><option value="b">Back pair (4th–5th digit)</option><option value="a">Any two digits (any order)</option></select></label>
     </div>
     <div id="prOut"></div>
-  </div>
-</details>
-
-<details class="panel" id="pLook"><summary><h2>Look up a number</h2><span class="sub">every time it came, any state</span></summary>
-  <div class="pbody">
-    <div class="ctl"><label>Pick 5, or a front/back 3 or 4 <input class="big" id="lkBox" maxlength="5" inputmode="numeric" placeholder="03888"></label></div>
-    <div id="lkOut"><div class="empty">Type 3, 4 or 5 digits.</div></div>
   </div>
 </details>
 
@@ -468,6 +481,8 @@ table.twg th.c, table.twg td.c{text-align:center;padding:4px 3px}
 <details class="panel" id="pPay"><summary><h2>Payouts &amp; odds</h2><span class="sub">per $1 bet</span></summary>
   <div class="pbody"><div class="tw" id="payOut"></div></div>
 </details>
+
+</div></details>
 
 </div>
 <script src="app-1.js?v=live1"></script>

@@ -118,16 +118,108 @@ table.dst td{font-size:12px;vertical-align:top}
   <div class="src">Follow-up pairs transcribed from Grandma&rsquo;s Almanac (2016 ed.), plus the &plus;246 rundown, mirrors, shifts and pair coverage. Results for every state now arrive automatically each day; paste only to fill or fix a day.</div>
 </div></div>
 
+<style>
+.todayhint{font-size:13px;color:var(--ink-2);margin:0 0 12px;line-height:1.5}
+details.moredrawer{margin-top:22px;padding:0;border:2px solid var(--ink);background:var(--card,#F2F0E9)}
+details.moredrawer>summary{cursor:pointer;list-style:none;padding:14px 16px;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:14px;color:var(--ink)}
+details.moredrawer>summary::-webkit-details-marker{display:none}
+details.moredrawer>summary::before{content:"\25B8  "}
+details.moredrawer[open]>summary::before{content:"\25BE  "}
+details.moredrawer>summary small{display:block;font-family:Inter,sans-serif;text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-soft);margin-top:3px}
+details.moredrawer .moreinner{padding:0 12px 12px}
+</style>
+
 <div class="wrap">
 
 <div id="viewBanner" class="viewbanner" style="display:none"></div>
 
-<div class="heatwrap"><div class="mast-in">
-  <p class="hh">Hottest numbers &mdash; most convergence</p>
-  <p class="hs">Ranked by how many independent signals point at the same number right now: both almanac relatives landing counts most, then a single relative, mirror, the &plus;246 rundown and digit shifts, plus the Follow Ups and Relative Numbers tables. Red is where the most signals stack up. Adding the two dream-book tables changed the top of this ranking to lift 1.80 over the first four days &mdash; but 6% of randomly-generated book sets beat that, so treat it as under test.</p>
-  <div id="heatBoard" class="heatgrid"><div class="heatempty">Add a day to begin.</div></div>
-  <div class="legend"><span><b>&#9632; Red</b> &mdash; top 6 most converged</span><span><span class="o">&#9632; Orange</span> &mdash; next 6</span><span><b style="color:#FFD84D">AFRGS</b> &mdash; which ticked books point here: <b>A</b>lmanac &rsquo;16/&rsquo;17, <b>F</b>ollow Ups, <b>R</b>elatives, <b>G</b>randma 2025, <b>S</b> = Red Side (yellow = every ticked book)</span><span><b style="color:#FF6B5E">&#10005;</b> came since it was listed &middot; <b style="color:#3FBF6F">&#10003;</b> still hasn&rsquo;t &mdash; hover for when</span><span>&ldquo;sig&rdquo; = distinct signal types, &ldquo;src&rdquo; = separate hits · tap to copy</span></div>
-</div></div>
+<div class="todayhint"><b>Start here:</b> Today&rsquo;s board ranks the numbers most systems agree on &mdash; pick a state for its own list. Your systems follow below. Everything else is in <b>More tools &amp; tests</b> at the bottom; it keeps running and voting even when it&rsquo;s closed.</div>
+
+<div class="card">
+  <h2>Today&rsquo;s board &mdash; Consensus <span class="count">pick a state for its list &middot; every system together &mdash; numbers ranked by how many systems point at them</span></h2>
+  <div class="panelbody" id="consHost"></div>
+</div>
+
+<div class="card">
+  <h2>What every state drew <span class="count" id="drawsCount"></span></h2>
+  <div class="panelbody" id="drawsPanel">
+  <div class="drawnav">
+    <button class="ghost" id="drawsPrev" onclick="drawsStep(-1)">&larr; Earlier</button>
+    <select id="drawsDate" onchange="DRAWS_DATE=this.value;renderDraws()"></select>
+    <button class="ghost" id="drawsNext" onclick="drawsStep(1)">Later &rarr;</button>
+  </div>
+  <div id="drawsBody"><div class="heatempty">No days yet.</div></div>
+  <div class="drawnote">Today fills in during the day as draws come in (middays by about 5 PM Central, evenings by about 11:30 PM). <span class="dmark">&bull;</span> = from your paste.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>GA Rundown <span class="count">the Grid System &mdash; photo / circled system: +1 rundown, date sum digit circled, play list</span></h2>
+  <div class="panelbody" id="gaHost"></div>
+</div>
+
+<div class="card">
+  <h2>Grid Rundown <span class="count">Master Grid System &mdash; base + mirror grid, every row, column and diagonal, ranked</span></h2>
+  <div class="panelbody" id="gridHost"></div>
+</div>
+
+<div class="card">
+  <h2>VTrac Due <span class="count">each state&rsquo;s 3 VTrac patterns out the longest &rarr; every number in them (Lottery Post numbering: 0&amp;5=1 1&amp;6=2 2&amp;7=3 3&amp;8=4 4&amp;9=5 &mdash; 889 = v445)</span></h2>
+  <div class="panelbody" id="vtHost"></div>
+</div>
+
+<div class="card">
+  <h2>Date Sum <span class="count">the date&rsquo;s digits added &rarr; that sum&rsquo;s numbers</span></h2>
+  <div class="panelbody" id="dsPanel">
+    <div class="controls" style="margin-top:0;margin-bottom:10px">
+      <label>Day <input type="date" id="dsDay" style="width:auto" onchange="renderDateSum()"></label>
+      <label>Add up <select id="dsCount" onchange="renderDateSum()"><option value="md">month + day</option><option value="year">month + day + year</option></select></label>
+      <label>Play <select id="dsGroup" onchange="renderDateSum()"><option value="sum">the sum</option><option value="root">the root (one digit)</option><option value="pair">date sum pairs</option><option value="last">last digit sum pairs</option></select></label>
+    </div>
+    <div id="dsOut"><div class="empty">Add a day to begin.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Brings / Follows <span class="count">when one falls, watch for these &mdash; box or straight</span></h2>
+  <div class="panelbody" id="bfPanel">
+    <div class="controls" style="margin-top:0;margin-bottom:10px">
+      <label>Follows within <select id="bfWin" onchange="renderBringsFollows()"><option value="0">same day</option><option value="1">1 day</option><option value="2">2 days</option><option value="3" selected>3 days</option><option value="7">7 days</option></select></label>
+      <label>Count a hit <select id="bfScope" onchange="renderBringsFollows()"><option value="any">in any state</option><option value="same">in the same state only</option></select></label>
+      <span style="font-size:12px;color:var(--ink-soft)">Green cards are still open &mdash; tap a number to look it up.</span>
+    </div>
+    <div id="bnfOut"><div class="empty">Add a day to begin.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Straight Finder <span class="count">which way is longest out</span></h2>
+  <div class="panelbody" id="sfPanel">
+    <div class="controls" style="margin-top:0;margin-bottom:10px">
+      <label>Number <input id="sfBox" inputmode="numeric" maxlength="4" placeholder="234" style="width:80px" oninput="renderStraight()"></label>
+      <label>Draw <select id="sfSlot" onchange="renderStraight()"><option value="m" selected>Midday</option><option value="e">Evening</option><option value="b">Both</option></select></label>
+      <label>Region <select id="sfRegion" onchange="document.getElementById('sfState').value='';renderStraight()"><option value="">All states</option><option>South</option><option>Northeast</option><option>Midwest</option><option>West</option><option>Canada</option><option>Caribbean</option></select></label>
+      <label>State <select id="sfState" onchange="renderStraight()"><option value="">Any</option></select></label>
+    </div>
+    <div id="sfOut"><div class="empty">Type a three-digit (Pick 3) or four-digit (Pick 4) number.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Lookup a number <span class="count">every book, ticked or not</span></h2>
+  <div class="controls" style="margin-top:12px">
+    <input id="lookupBox" placeholder="e.g. 794" maxlength="3" style="width:110px" oninput="doLookup()">
+    <label>Relatives window
+      <select id="relWin" onchange="doLookup()"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select>
+    </label>
+    <label>Region
+      <select id="relRegion" onchange="doLookup()"><option value="">all states</option><option value="south">South</option><option value="east">East</option><option value="north">North</option><option value="west">West</option><option value="caribbean">Caribbean</option></select>
+    </label>
+  </div>
+  <div id="lookupOut" style="margin-top:12px"></div>
+</div>
+
+<details class="moredrawer" id="moreDrawer"><summary>More tools &amp; tests<small>Sync &amp; paste, the book boards, mirror rundown, pairs, vibrations, series, history &amp; backup &mdash; all still feeding Today&rsquo;s board</small></summary><div class="moreinner">
 
 <div class="card">
   <div class="feedline" id="feedLine"><span class="fdot"></span><span id="feedText">Connecting to the automatic results&hellip;</span>
@@ -164,16 +256,22 @@ table.dst td{font-size:12px;vertical-align:top}
   </div>
 </div>
 
+<div class="heatwrap"><div class="mast-in">
+  <p class="hh">Hottest numbers &mdash; most convergence</p>
+  <p class="hs">Ranked by how many independent signals point at the same number right now: both almanac relatives landing counts most, then a single relative, mirror, the &plus;246 rundown and digit shifts, plus the Follow Ups and Relative Numbers tables. Red is where the most signals stack up. Adding the two dream-book tables changed the top of this ranking to lift 1.80 over the first four days &mdash; but 6% of randomly-generated book sets beat that, so treat it as under test.</p>
+  <div id="heatBoard" class="heatgrid"><div class="heatempty">Add a day to begin.</div></div>
+  <div class="legend"><span><b>&#9632; Red</b> &mdash; top 6 most converged</span><span><span class="o">&#9632; Orange</span> &mdash; next 6</span><span><b style="color:#FFD84D">AFRGS</b> &mdash; which ticked books point here: <b>A</b>lmanac &rsquo;16/&rsquo;17, <b>F</b>ollow Ups, <b>R</b>elatives, <b>G</b>randma 2025, <b>S</b> = Red Side (yellow = every ticked book)</span><span><b style="color:#FF6B5E">&#10005;</b> came since it was listed &middot; <b style="color:#3FBF6F">&#10003;</b> still hasn&rsquo;t &mdash; hover for when</span><span>&ldquo;sig&rdquo; = distinct signal types, &ldquo;src&rdquo; = separate hits · tap to copy</span></div>
+</div></div>
+
 <div class="card">
-  <h2>What every state drew <span class="count" id="drawsCount"></span></h2>
-  <div class="panelbody" id="drawsPanel">
-  <div class="drawnav">
-    <button class="ghost" id="drawsPrev" onclick="drawsStep(-1)">&larr; Earlier</button>
-    <select id="drawsDate" onchange="DRAWS_DATE=this.value;renderDraws()"></select>
-    <button class="ghost" id="drawsNext" onclick="drawsStep(1)">Later &rarr;</button>
-  </div>
-  <div id="drawsBody"><div class="heatempty">No days yet.</div></div>
-  <div class="drawnote">Today fills in during the day as draws come in (middays by about 5 PM Central, evenings by about 11:30 PM). <span class="dmark">&bull;</span> = from your paste.</div>
+  <h2>Mirror &#129703; Rundown <span class="count">a double falls &rarr; play the last mirror once two have come</span></h2>
+  <div class="panelbody" id="mrPanel">
+    <div class="controls" style="margin-top:0;margin-bottom:10px">
+      <label>Follow each double for <select id="mrTrack" onchange="renderMirror()"><option value="3">3 days</option><option value="5">5 days</option><option value="7" selected>7 days</option><option value="10">10 days</option><option value="14">14 days</option></select></label>
+      <label>Count a hit <select id="mrScope" onchange="renderMirror()"><option value="any">in any state</option><option value="same">in the same state only</option></select></label>
+      <span style="font-size:12px;color:var(--ink-soft)">554 &rarr; <b>004</b> &middot; <b>559</b> &middot; <b>009</b>. Wait. When 559 and 004 come straight, <b>009 is ready</b>.</span>
+    </div>
+    <div id="mrOut"><div class="empty">Add a day to begin.</div></div>
   </div>
 </div>
 
@@ -221,75 +319,6 @@ table.dst td{font-size:12px;vertical-align:top}
 </div>
 
 <div class="card">
-  <h2>Straight Finder <span class="count">which way is longest out</span></h2>
-  <div class="panelbody" id="sfPanel">
-    <div class="controls" style="margin-top:0;margin-bottom:10px">
-      <label>Number <input id="sfBox" inputmode="numeric" maxlength="4" placeholder="234" style="width:80px" oninput="renderStraight()"></label>
-      <label>Draw <select id="sfSlot" onchange="renderStraight()"><option value="m" selected>Midday</option><option value="e">Evening</option><option value="b">Both</option></select></label>
-      <label>Region <select id="sfRegion" onchange="document.getElementById('sfState').value='';renderStraight()"><option value="">All states</option><option>South</option><option>Northeast</option><option>Midwest</option><option>West</option><option>Canada</option><option>Caribbean</option></select></label>
-      <label>State <select id="sfState" onchange="renderStraight()"><option value="">Any</option></select></label>
-    </div>
-    <div id="sfOut"><div class="empty">Type a three-digit (Pick 3) or four-digit (Pick 4) number.</div></div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Mirror &#129703; Rundown <span class="count">a double falls &rarr; play the last mirror once two have come</span></h2>
-  <div class="panelbody" id="mrPanel">
-    <div class="controls" style="margin-top:0;margin-bottom:10px">
-      <label>Follow each double for <select id="mrTrack" onchange="renderMirror()"><option value="3">3 days</option><option value="5">5 days</option><option value="7" selected>7 days</option><option value="10">10 days</option><option value="14">14 days</option></select></label>
-      <label>Count a hit <select id="mrScope" onchange="renderMirror()"><option value="any">in any state</option><option value="same">in the same state only</option></select></label>
-      <span style="font-size:12px;color:var(--ink-soft)">554 &rarr; <b>004</b> &middot; <b>559</b> &middot; <b>009</b>. Wait. When 559 and 004 come straight, <b>009 is ready</b>.</span>
-    </div>
-    <div id="mrOut"><div class="empty">Add a day to begin.</div></div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Grid Rundown <span class="count">Master Grid System &mdash; base + mirror grid, every row, column and diagonal, ranked</span></h2>
-  <div class="panelbody" id="gridHost"></div>
-</div>
-
-<div class="card">
-  <h2>GA Rundown <span class="count">the Grid System &mdash; photo / circled system: +1 rundown, date sum digit circled, play list</span></h2>
-  <div class="panelbody" id="gaHost"></div>
-</div>
-
-<div class="card">
-  <h2>Consensus <span class="count">every system together &mdash; numbers ranked by how many systems point at them</span></h2>
-  <div class="panelbody" id="consHost"></div>
-</div>
-
-<div class="card">
-  <h2>VTrac Due <span class="count">each state&rsquo;s 3 VTrac patterns out the longest &rarr; every number in them (Lottery Post numbering: 0&amp;5=1 1&amp;6=2 2&amp;7=3 3&amp;8=4 4&amp;9=5 &mdash; 889 = v445)</span></h2>
-  <div class="panelbody" id="vtHost"></div>
-</div>
-
-<div class="card">
-  <h2>Brings / Follows <span class="count">when one falls, watch for these &mdash; box or straight</span></h2>
-  <div class="panelbody" id="bfPanel">
-    <div class="controls" style="margin-top:0;margin-bottom:10px">
-      <label>Follows within <select id="bfWin" onchange="renderBringsFollows()"><option value="0">same day</option><option value="1">1 day</option><option value="2">2 days</option><option value="3" selected>3 days</option><option value="7">7 days</option></select></label>
-      <label>Count a hit <select id="bfScope" onchange="renderBringsFollows()"><option value="any">in any state</option><option value="same">in the same state only</option></select></label>
-      <span style="font-size:12px;color:var(--ink-soft)">Green cards are still open &mdash; tap a number to look it up.</span>
-    </div>
-    <div id="bnfOut"><div class="empty">Add a day to begin.</div></div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Date Sum <span class="count">the date&rsquo;s digits added &rarr; that sum&rsquo;s numbers</span></h2>
-  <div class="panelbody" id="dsPanel">
-    <div class="controls" style="margin-top:0;margin-bottom:10px">
-      <label>Day <input type="date" id="dsDay" style="width:auto" onchange="renderDateSum()"></label>
-      <label>Add up <select id="dsCount" onchange="renderDateSum()"><option value="md">month + day</option><option value="year">month + day + year</option></select></label>
-      <label>Play <select id="dsGroup" onchange="renderDateSum()"><option value="sum">the sum</option><option value="root">the root (one digit)</option><option value="pair">date sum pairs</option><option value="last">last digit sum pairs</option></select></label>
-    </div>
-    <div id="dsOut"><div class="empty">Add a day to begin.</div></div>
-  </div>
-</div>
-
-<div class="card">
   <h2>Matches <span class="count">numbers on more than one list today</span></h2>
   <div class="panelbody" id="mtPanel">
     <div id="mtOut"><div class="empty">Add a day to begin.</div></div>
@@ -333,20 +362,6 @@ A line may carry its own date (10/05/2026, 2026-10-05 or Oct 5, 2026); lines wit
 </div>
 
 <div class="card">
-  <h2>Lookup a number <span class="count">every book, ticked or not</span></h2>
-  <div class="controls" style="margin-top:12px">
-    <input id="lookupBox" placeholder="e.g. 794" maxlength="3" style="width:110px" oninput="doLookup()">
-    <label>Relatives window
-      <select id="relWin" onchange="doLookup()"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select>
-    </label>
-    <label>Region
-      <select id="relRegion" onchange="doLookup()"><option value="">all states</option><option value="south">South</option><option value="east">East</option><option value="north">North</option><option value="west">West</option><option value="caribbean">Caribbean</option></select>
-    </label>
-  </div>
-  <div id="lookupOut" style="margin-top:12px"></div>
-</div>
-
-<div class="card">
   <h2 id="vibHead">Vibrations <span class="count" id="vibCount"></span></h2>
   <div class="panelbody" id="vibBody">
     <div class="vgrid">
@@ -385,9 +400,6 @@ A line may carry its own date (10/05/2026, 2026-10-05 or Oct 5, 2026); lines wit
   <div class="baseline" id="confBase"></div>
 </div>
 
-
-</div>
-
 <div class="card">
   <h2>Series priming <span class="count" id="seriesCount"></span></h2>
   <div class="panelbody" id="seriesBody"><div class="empty">Add a day to begin.</div></div>
@@ -404,7 +416,6 @@ A line may carry its own date (10/05/2026, 2026-10-05 or Oct 5, 2026); lines wit
     <div class="panelbody" id="chainBody"><div class="empty">Add a day to begin.</div></div>
   </div>
 </div>
-
 
 <details class="card">
   <summary>History, scorekeeping &amp; backup</summary>
@@ -431,6 +442,8 @@ A line may carry its own date (10/05/2026, 2026-10-05 or Oct 5, 2026); lines wit
     <button class="ghost" style="border-color:var(--pen);color:var(--pen)" onclick="clearAll()">Clear all</button>
   </div>
 </details>
+
+</div></details>
 
 </div>
 
