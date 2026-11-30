@@ -213,3 +213,58 @@ function renderGW(){
 let GW_LAST = [];
 document.addEventListener('click', e => { if(e.target.closest('[data-gwcopy]')) syCopy(GW_LAST.join(' '), 'gwCopied', GW_LAST.length + ' numbers'); });
 (function(){ const base = renderAll; renderAll = function(){ base(); try{ renderGW(); }catch(err){ console.error(err); if($('gwOut')) $('gwOut').innerHTML = '<div class="empty">This watch could not load.</div>'; } }; })();
+
+/* ══ STACKED ON 3+ GRIDS (Marcus, Nov 30) ══
+   For the picked state: every number (box) that sat on a line of 3 or more of the state's last 28 Grid 5 grids
+   (ring fill, base + mirror, rows, columns, both diagonals) — about two weeks of draws.
+   Look back, every state since 2021 (same state, box): on 1 grid 1.01x next draw / 1.00x within 6 draws;
+   2 grids 1.00x / 1.00x; 3+ grids 1.03x / 1.04x (5,256 vs 5,056, overlapping windows, so weaker than it looks).
+   The only "called more than once" idea that leaned the right way (GA Rundown repeats 0.76x, Today's board 7+ systems 0.90x).
+   Checked further (Nov 30): ten straight-run boxes (01234 12345 23456 34567 45678 56789 06789 01789 01289 01239) sit on about
+   a third of ALL ring-fill grids whatever the seed, so they top every stack. The whole 3+ lean came from them (1.06x / 1.07x);
+   real stacks without them were 0.94x next draw / 0.97x within 6. The runs themselves came 258 times vs 222.7 by chance in
+   18,560 draws (1.16x) — a property of the draws, not of the grid. So: runs shown on their own line, the list and the live
+   test use the real stacks only, plus a tile for the runs.
+   Live test from Nov 30, 2026: every state, each draw's stacked list vs that state's next draw and next 6 draws. */
+const G5S_RUNS = new Set(['01234', '12345', '23456', '34567', '45678', '56789', '06789', '01789', '01289', '01239']);
+const G5S_LIVE = '2026-11-30', G5S_W = 28, G5S_MIN = 3, G5S_BOX = new Map();
+function g5sBoxes(n){ let b = G5S_BOX.get(n); if(!b){ const G = g5Grids('B', n); b = [...new Set([...g5Lines(G.Base), ...g5Lines(G.Mirror)].map(l => srt(l[1])))]; G5S_BOX.set(n, b); } return b; }
+function g5sSeq(c){ return (SEQ[c] || []).slice().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.s === b.s ? 0 : a.s === 'm' ? -1 : 1)); }
+function g5Stack(q, i){
+  const M = new Map();
+  for(let j = Math.max(0, i - G5S_W + 1); j <= i; j++) for(const k of g5sBoxes(q[j].n)){ let e = M.get(k); if(!e){ e = {k, n:0, from:[]}; M.set(k, e); } e.n++; e.from.push(q[j]); }
+  return [...M.values()].filter(e => e.n >= G5S_MIN && !G5S_RUNS.has(e.k)).sort((a, b) => b.n - a.n || (a.from[a.from.length-1] === b.from[b.from.length-1] ? 0 : q.indexOf(b.from[b.from.length-1]) - q.indexOf(a.from[a.from.length-1])) || ways(b.k) - ways(a.k));
+}
+let G5S_LAST = [], G5S_CACHE = {key:'', R:null};
+function g5sLive(){
+  const key = Object.values(SEQ).reduce((a, b) => a + (b || []).length, 0) + '|' + Object.keys(SEQ).length;
+  if(G5S_CACHE.key === key) return G5S_CACHE.R;
+  const R = {n1:[0, 0, 0], n6:[0, 0, 0], runs:[0, 0, 0]};
+  for(const c of Object.keys(SEQ)){ const q = g5sSeq(c);
+    for(let i = 0; i < q.length - 1; i++){ if(q[i+1].d < G5S_LIVE) continue;
+      const S = g5Stack(q, i), nxt = q.slice(i + 1, i + 7);
+      const b1 = srt(nxt[0].n); R.n1[2]++; for(const e of S){ const p = ways(e.k) / 1e5; R.n1[1] += p; if(e.k === b1) R.n1[0]++;
+        R.n6[1] += 1 - Math.pow(1 - p, nxt.length); if(nxt.some(y => srt(y.n) === e.k)) R.n6[0]++; }
+      R.n6[2]++; R.runs[2]++; R.runs[1] += G5S_RUNS.size * 120 / 1e5; if(G5S_RUNS.has(b1)) R.runs[0]++; } }
+  G5S_CACHE = {key, R}; return R;
+}
+function renderG5Stack(){
+  let box = $('g5Stack');
+  if(!box){ const card = $('g5Card'); if(!card) return; box = document.createElement('div'); box.id = 'g5Stack'; card.parentNode.insertBefore(box, card); }
+  const c = ($('g5State') && $('g5State').value) || syStates()[0], q = g5sSeq(c);
+  if(q.length < 3){ box.innerHTML = ''; return; }
+  const i = q.length - 1, S = g5Stack(q, i), last = q[i];
+  const came = e => { const first = q.indexOf(e.from[G5S_MIN - 1]); return q.slice(first + 1).find(y => srt(y.n) === e.k); };
+  let h = `<div class="sub-h" style="margin-top:14px">Stacked on ${G5S_MIN}+ grids · ${esc(nm(c))} · last ${Math.min(G5S_W, q.length)} draws (through ${fmtShort(last.d)} ${last.s === 'm' ? 'Midday' : 'Evening'} ${last.n})</div>`;
+  if(!S.length) h += '<div class="empty">No number (besides the straight runs) sits on 3 or more of this state&rsquo;s recent grids right now.</div>';
+  else h += '<div class="grfull">' + S.map(e => { const k = came(e), t = e.from.slice(-4).map(x => fmtShort(x.d) + ' ' + x.n).join(', ');
+    return `<span class="grchip${e.n >= 4 ? ' m' : ''}" data-look="${e.k}" title="On the grids of: ${esc(t)}">${e.k}<small> ×${e.n} · last ${fmtShort(e.from[e.from.length-1].d)}${k ? ' · came ' + fmtShort(k.d) : ''}</small></span>`; }).join('') + '</div>';
+  h += `<div class="note" style="margin-top:8px"><b>Left out: the 10 straight runs</b> <span class="mono">${[...G5S_RUNS].join(' ')}</span>. The ring fill puts one or more of them on about a third of all grids no matter what the seed is, so they would top every list. Over 18,560 draws they came 258 times vs 222.7 by chance (1.16×). That is about the draws, not the grid, and it is tracked in the third tile.</div>`;
+  h += `<div class="ctl" style="margin-top:8px"><button class="btn" type="button" data-g5scopy="1">Copy the ${S.filter(e => !came(e)).length} open ones</button><span id="g5sCopied" style="color:var(--good);font-size:13px" aria-live="polite"></span></div>`;
+  const R = g5sLive(), tile = (k, a) => `<div class="tile"><div class="k">${k}</div><div class="v">${a[0]} / ${a[1].toFixed(2)}</div><div class="k">${a[2]} draw${a[2] === 1 ? '' : 's'} graded, all states${a[1] > 0 && a[2] ? ' · ' + (a[0] / a[1]).toFixed(2) + '×' : ''}</div></div>`;
+  h += `<div class="tiles" style="margin-top:8px">${tile('Live test from ' + fmtShort(G5S_LIVE) + ': stacked list, that state&rsquo;s next draw', R.n1)}${tile('Live test: stacked list, came within the next 6 draws', R.n6)}${tile('Live test: the 10 straight runs, next draw', R.runs)}</div>`;
+  h += '<div class="note">Each number here sat on a row, column or diagonal of at least 3 of this state&rsquo;s last 28 Grid 5 grids (base and mirror), so about two weeks of draws keep pointing at it. ×4 and up are outlined. Look back since 2021, same state, straight runs left out: 0.94× chance on the next draw and 0.97× within 6 draws, so stacking has not shown an edge yet. The live tiles count from today and decide.</div>';
+  box.innerHTML = h; G5S_LAST = S.filter(e => !came(e)).map(e => e.k);
+}
+document.addEventListener('click', e => { if(e.target.closest('[data-g5scopy]')) syCopy(G5S_LAST.join(' '), 'g5sCopied', G5S_LAST.length + ' numbers'); });
+(function(){ const base = renderG5; renderG5 = function(){ const r = base.apply(this, arguments); try{ renderG5Stack(); }catch(err){ console.error(err); } return r; }; })();
