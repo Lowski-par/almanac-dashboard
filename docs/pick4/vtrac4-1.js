@@ -18,8 +18,8 @@ const MAP = {}; for(let i = 0; i < P; i++){ const b = srt(String(i).padStart(N,'
 const PATS = Object.keys(MAP).sort();
 const straightsOf = code => { let out = ['']; for(const g of code){ const a = (+g - 1) % 5, b = a + 5; out = out.flatMap(s => [s + a, s + b]); } return out.sort(); };
 const seqOf = c => (C.seq()[c] || []).slice().sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.s === b.s ? 0 : a.s === 'm' ? -1 : 1));
-function due(c){
-  const q = seqOf(c), last = {}, cnt = {}, slast = {};
+function due(c, before){
+  const q = before ? seqOf(c).filter(x => x.d < before) : seqOf(c), last = {}, cnt = {}, slast = {};
   q.forEach((x, i) => { const v = vtb(x.n); last[v] = i; cnt[v] = (cnt[v]||0) + 1; slast[vtc(x.n)] = i; });
   const rows = PATS.map(v => ({v, out: last[v] === undefined ? q.length : q.length - 1 - last[v], seen: last[v] !== undefined ? q[last[v]] : null, gap: cnt[v] ? Math.round(q.length / cnt[v]) : null, nums:[...MAP[v]]}));
   rows.sort((a,b) => b.out - a.out || (a.v < b.v ? -1 : 1));
@@ -65,5 +65,6 @@ function render(){
 }
 const css = document.createElement('style'); css.textContent = '.vtn4{font-family:\'Roboto Mono\',monospace;cursor:pointer;white-space:nowrap;line-height:1.7}.vtn4:hover{text-decoration:underline}'; document.head.appendChild(css);
 window.renderVTrac4 = render;
+window.vtracDue4 = (c, before, k) => due(c, before).rows.slice(0, k || 3);
 setInterval(() => { try{ if(!$g('vtHost') || $g('vtHost').closest('[hidden]')) return; const S = C.seq(), n = Object.values(S).reduce((a,b) => a + (b||[]).length, 0); if(n !== lastCount){ lastCount = n; render(); } }catch(e){} }, 3000);
 })();
