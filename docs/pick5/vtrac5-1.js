@@ -52,9 +52,16 @@ function hotRows(st, P, seedTo, before){   // the state's longest-out patterns' 
 function hotHTML(rows, showState){
   const hot = rows.filter(r => r.n >= 1);
   if(!hot.length) return '<div class="empty">None of these VTrac numbers is on any other system today.</div>';
-  return '<div class="tw"><table class="t" style="font-size:13px"><thead><tr>'+(showState ? '<th>State</th>' : '')+'<th>Number</th><th>VTrac</th><th>Systems</th><th>Which</th></tr></thead><tbody>'+
+  /* board look, like Pick 3's "Hottest numbers": red = top 6, orange = next 6 */
+  const seen = new Set(), tiles = []; for(const r of hot){ if(seen.has(r.b)) continue; seen.add(r.b); tiles.push(r); if(tiles.length === 12) break; }
+  const board = '<div class="vt5board"><p class="vt5bh">Hottest VTrac numbers &mdash; most convergence</p><p class="vt5bs">The longest-out VTrac numbers, ranked by how many of the page&rsquo;s other systems are calling them today. Tap a number to look it up.</p><div class="vt5tiles">'+
+    tiles.map((r, i) => { const st = showState ? hot.filter(x => x.b === r.b).map(x => C.name(x.st)) : [];
+      return '<div class="vt5tile '+(i < 6 ? 'hot' : 'warm')+'" data-look="'+r.b+'" title="'+esc(r.v.join(', '))+'"><div class="vt5l">'+[...new Set(r.v.map(letter))].join('')+'</div><div class="vt5n">'+r.b+'</div><div class="vt5m">'+r.n+' SYS &middot; v'+r.pat+' &middot; OUT '+r.out+'</div>'+(st.length ? '<div class="vt5m">'+esc([...new Set(st)].join(', '))+'</div>' : '')+'</div>'; }).join('')+
+    '</div><div class="vt5leg"><span><b style="color:#FF6B5E">&#9632; Red</b> &mdash; top 6 most converged</span><span><b style="color:#FF9E4A">&#9632; Orange</b> &mdash; next 6</span><span>letters = which systems point here (same as Today&rsquo;s board) &middot; &ldquo;sys&rdquo; = systems agreeing &middot; &ldquo;out&rdquo; = draws since that VTrac pattern last came</span></div>'+
+    '<div class="vt5warn">&#9888; These are long-out patterns, mostly numbers with repeated digits. A number that has been out a long time is no likelier tonight than any other; agreement between systems only shortens the list.</div></div>';
+  return board+'<details style="margin-top:8px"><summary style="cursor:pointer" class="sub-h">Full list ('+hot.length+') with every system named</summary><div class="tw"><table class="t" style="font-size:13px"><thead><tr>'+(showState ? '<th>State</th>' : '')+'<th>Number</th><th>VTrac</th><th>Systems</th><th>Which</th></tr></thead><tbody>'+
     hot.map(r => '<tr'+(r.n >= 3 ? ' class="top"' : '')+'>'+(showState ? '<td>'+esc(C.name(r.st))+'</td>' : '')+'<td class="n"><span class="vtn5" data-look="'+r.b+'" style="font-size:15px">'+r.b+'</span></td><td>v'+r.pat+' <span style="color:var(--muted)">out '+r.out+'</span></td><td class="num">'+r.n+'</td><td>'+
-      [...new Set(r.v.map(letter))].map(l => '<span class="tag">'+l+'</span>').join('')+' <span style="color:var(--muted)">'+esc(r.v.join(', '))+'</span></td></tr>').join('')+'</tbody></table></div>';
+      [...new Set(r.v.map(letter))].map(l => '<span class="tag">'+l+'</span>').join('')+' <span style="color:var(--muted)">'+esc(r.v.join(', '))+'</span></td></tr>').join('')+'</tbody></table></div></details>';
 }
 const shift = (iso, k) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
 function monthCheck(st){
@@ -151,7 +158,11 @@ function render(){
   out.querySelectorAll('[data-vt5]').forEach(el => el.onclick = () => { $g('vt5Code').value = ST.code = el.dataset.vt5; renderList(); });
   renderList();
 }
-const css = document.createElement('style'); css.textContent = '.vtn5{font-family:var(--mono);cursor:pointer;white-space:nowrap;line-height:1.7;font-size:13px}.vtn5:hover{text-decoration:underline}'; document.head.appendChild(css);
+const css = document.createElement('style'); css.textContent = '.vtn5{font-family:var(--mono);cursor:pointer;white-space:nowrap;line-height:1.7;font-size:13px}.vtn5:hover{text-decoration:underline}'+
+  '.vt5board{background:#1B2550;color:#F3F4F8;border-radius:10px;padding:14px 14px 12px;margin:6px 0}.vt5bh{font-family:var(--display);text-transform:uppercase;letter-spacing:.08em;font-size:15px;margin:0 0 4px}.vt5bs{font-size:13px;opacity:.88;margin:0 0 10px;max-width:70ch}'+
+  '.vt5tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:8px}.vt5tile{border:2px solid #FF9E4A;background:#2A160C;border-radius:4px;padding:8px 10px;cursor:pointer;min-width:0}.vt5tile.hot{border-color:#FF6B5E;background:#3A1014}'+
+  '.vt5l{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.14em;color:#FFD84D}.vt5n{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:.1em;line-height:1.15;color:#FFC98A}.vt5tile.hot .vt5n{color:#FF8A7A}'+
+  '.vt5m{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:#E9ECF7;opacity:.9;overflow-wrap:anywhere}.vt5leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.9;margin-top:10px}.vt5warn{font-size:12.5px;font-style:italic;opacity:.9;margin-top:8px;max-width:80ch}'; document.head.appendChild(css);
 window.renderVTrac5 = render;
 let lastN = -1;
 function tick(){ const p = $g('pVT5'); if(!p || !p.open || (p.closest('details:not([open])') && p.closest('details:not([open])') !== p)) return; try{ const S = C.seq(), n = Object.values(S).reduce((a,b) => a + (b||[]).length, 0); if(n !== lastN){ lastN = n; render(); } }catch(e){} }
