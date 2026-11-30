@@ -300,6 +300,11 @@ details.moredrawer .moreinner{padding:0 10px 10px}
 
 <details class="moredrawer" id="moreDrawer"><summary><h2>More tools &amp; tests</h2><span class="sub">mirror watch, scoreboards, play log, Lottery Post methods, hot list, all-in-one, mirrors, pairs, triggers, triple &amp; 10-way watch, state view, methods tested, payouts &mdash; all still feeding Today&rsquo;s board</span></summary><div class="moreinner">
 
+<details class="panel" id="pVT5"><summary><h2>VTrac</h2><span class="sub">Lottery Post VTracs for Pick 5 &mdash; each state&rsquo;s draws as codes, longest-out patterns, and any code&rsquo;s 32 numbers with filters (0&amp;5=1 1&amp;6=2 2&amp;7=3 3&amp;8=4 4&amp;9=5)</span></summary>
+  <div class="pbody"><div id="vt5Host"></div></div>
+</details>
+
+
 <details class="panel" id="pMW"><summary><h2>Mirror watch</h2><span class="sub">each state's mirror box from the last week, how many systems back it, whether it came back &mdash; and one flip away</span></summary>
   <div class="pbody">
     <div class="ctl">
@@ -494,6 +499,8 @@ details.moredrawer .moreinner{padding:0 10px 10px}
 window.gaPlayBoxes = (n, iso) => window.gaBuild ? window.gaBuild(n, iso, [], 12, null, null).list.map(x => x.n.split('').sort().join('')) : [];</script>
 <script src="garun-1.js?v=1128c"></script>
 <script src="asof-1.js?v=1"></script>
+<script>window.VT_CFG = window.GA_CFG;</script>
+<script src="vtrac5-1.js?v=2"></script>
 
 
 </body></html>

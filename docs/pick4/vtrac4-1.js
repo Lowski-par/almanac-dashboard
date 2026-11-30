@@ -45,8 +45,8 @@ function render(){
   if(sel.options.length - 1 !== keys.length){ const keep = sel.value; sel.innerHTML = '<option value="">&mdash; every state at a glance &mdash;</option>'+keys.map(c => '<option value="'+c+'">'+C.name(c)+'</option>').join(''); if(keep) sel.value = keep; }
   const st = sel.value, out = $g('vtOut'); let h = '';
   if(!st){
-    h += '<div class="note" style="margin:0 0 6px">Each state&rsquo;s longest-out VTrac, any order and straight (Lottery Post numbering: 0&amp;5=1, 1&amp;6=2, 2&amp;7=3, 3&amp;8=4, 4&amp;9=5). Pick a state for its top 3, the 16 straights and all 70 patterns.</div><div class="tscroll"><table class="tbl"><tr><th>State</th><th>Any order</th><th>Out</th><th>Straight #1</th><th>Out</th></tr>'+
-      keys.map(c => { const D = due(c), r = D.rows[0]; return '<tr><td class="stname">'+C.name(c)+'</td><td><b>'+L(r.v)+'</b></td><td>'+r.out+'</td><td><b>'+L(D.best.v)+'</b></td><td>'+D.best.out+'</td></tr>'; }).join('')+'</table></div>';
+    h += '<div class="note" style="margin:0 0 6px">Each state&rsquo;s longest-out VTrac, any order and straight (Lottery Post numbering: 0&amp;5=1, 1&amp;6=2, 2&amp;7=3, 3&amp;8=4, 4&amp;9=5). Pick a state for its top 3, the 16 straights and all 70 patterns with their numbers.</div><div class="tscroll"><table class="tbl"><tr><th>State</th><th>Longest-out VTrac</th><th>Out</th><th>Usual wait</th><th>Its numbers (any order)</th></tr>'+
+      keys.map(c => { const D = due(c), r = D.rows[0]; return '<tr><td class="stname">'+C.name(c)+'</td><td><b>'+L(r.v)+'</b></td><td>'+r.out+' draws</td><td>~'+(r.gap||'&mdash;')+'</td><td>'+r.nums.map(n => '<span class="vtn4" data-n="'+n+'">'+n+'</span>').join(' ')+'</td></tr>'; }).join('')+'</table></div>';
   } else {
     const D = due(st), top = D.rows.slice(0, 3), last5 = D.q.slice(-5).reverse();
     h += '<div class="note" style="margin:0 0 6px">'+C.name(st)+'&rsquo;s last draws as VTrac: '+last5.map(x => '<b>'+x.n+'</b>&rarr;'+L(vtc(x.n))).join(' &middot; ')+'</div>';
@@ -56,13 +56,14 @@ function render(){
       r.nums.map(n => '<span class="chip" data-n="'+n+'">'+n+'</span>').join('')+'</div>').join('')+'</div>';
     h += '<details style="margin-top:12px"><summary style="cursor:pointer;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.09em;font-size:11px;color:var(--ink-soft)">All 70 VTrac patterns in '+C.name(st)+' &mdash; quads, triples, double-doubles, doubles, singles</summary>'+
       KINDS.map(([k, t]) => { const R = D.rows.filter(r => kind(r.v) === k);
-        return '<div class="region">'+t+' &middot; '+R.length+'</div><div class="tscroll"><table class="tbl"><tr><th>VTrac</th><th>Out</th><th>Usual</th><th>Last</th><th>Boxes</th></tr>'+
-          R.map(r => '<tr><td><b>'+L(r.v)+'</b></td><td>'+r.out+'</td><td>~'+(r.gap||'&mdash;')+'</td><td>'+(r.seen ? r.seen.n+' '+r.seen.d.slice(5) : '&mdash;')+'</td><td>'+r.nums.length+'</td></tr>').join('')+'</table></div>'; }).join('')+'</details>';
+        return '<div class="region">'+t+' &middot; '+R.length+'</div><div class="tscroll"><table class="tbl"><tr><th>VTrac</th><th>Out</th><th>Usual wait</th><th>Last</th><th>Its numbers (any order)</th></tr>'+
+          R.map(r => '<tr'+(top.includes(r) ? ' style="background:rgba(11,110,121,.10)"' : '')+'><td><b>'+L(r.v)+'</b></td><td>'+r.out+'</td><td>~'+(r.gap||'&mdash;')+'</td><td>'+(r.seen ? r.seen.n+' '+r.seen.d.slice(5) : '&mdash;')+'</td><td>'+r.nums.map(n => '<span class="vtn4" data-n="'+n+'">'+n+'</span>').join(' ')+'</td></tr>').join('')+'</table></div>'; }).join('')+'</details>';
   }
   h += '<div class="note"><b>Tested</b> on 27,200 Pick 4 draws (41 states, Oct 2025 &ndash; Nov 2026), play window = rest of the day + next 2 days, same state. Any-order top 3: <b>1.05&times;</b> chance, but shuffled draw orders matched it 14 times in 48 &mdash; not proven. Straight codes (Lottery Post&rsquo;s chart): #1 longest out <b>0.75&times;</b>, top 3 <b>1.01&times;</b>, top 5 <b>1.00&times;</b> &mdash; chance. On Pick 3 the same method passed (1.07&times;, no shuffle matched). That is why this card sits here and does not vote on Today&rsquo;s board yet.</div>';
   out.innerHTML = h;
   out.querySelectorAll('[data-n]').forEach(el => el.onclick = () => { try{ C.look(el.dataset.n); }catch(e){} });
 }
+const css = document.createElement('style'); css.textContent = '.vtn4{font-family:\'Roboto Mono\',monospace;cursor:pointer;white-space:nowrap;line-height:1.7}.vtn4:hover{text-decoration:underline}'; document.head.appendChild(css);
 window.renderVTrac4 = render;
 setInterval(() => { try{ if(!$g('vtHost') || $g('vtHost').closest('[hidden]')) return; const S = C.seq(), n = Object.values(S).reduce((a,b) => a + (b||[]).length, 0); if(n !== lastCount){ lastCount = n; render(); } }catch(e){} }, 3000);
 })();
