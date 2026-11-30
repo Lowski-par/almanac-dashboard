@@ -589,23 +589,26 @@ function renderSF(){
   $('sfOut').innerHTML = h;
 }
 
-/* ── pairs out ── */
+/* ── pairs out ── (Nov 30 2026: one section per draw as well as all draws) */
 function renderPairs(){
-  const c = $('prState').value, mode = $('prMode').value, sq = SEQ[c];
-  if(!sq){ $('prOut').innerHTML='<div class="empty">No draws for this state.</div>'; return; }
-  const last = {}; const N = sq.length;
-  sq.forEach((x,i)=>{
-    if(mode==='f') last[x.n.slice(0,2)] = i;
-    else if(mode==='b') last[x.n.slice(3)] = i;
-    else { const ds=x.n.split(''); for(let a=0;a<5;a++) for(let b=a+1;b<5;b++){ const k=[ds[a],ds[b]].sort().join(''); last[k]=i; } }
-  });
-  const cells = []; for(let i=0;i<100;i++){ const p=String(i).padStart(2,'0'); if(mode==='a' && p[0]>p[1]) { cells.push(null); continue; } cells.push({p, out: last[p]===undefined ? N : N-1-last[p]}); }
-  const real = cells.filter(Boolean).sort((a,b)=>b.out-a.out);
-  const t1 = real[Math.min(9,real.length-1)].out, t2 = real[Math.min(29,real.length-1)].out;
+  const c = $('prState').value, mode = $('prMode').value, all = SEQ[c];
+  if(!all){ $('prOut').innerHTML='<div class="empty">No draws for this state.</div>'; return; }
   const avg = mode==='a' ? null : 100;
-  let h = '<div class="pgrid">'+cells.map(x=> x ? `<div class="pc ${x.out>=t1?'l3':x.out>=t2?'l2':x.out>=(avg||60)?'l1':''}" title="${x.p}: ${x.out} draws since it last came">${x.p}<small>${x.out}</small></div>` : '<div></div>').join('')+'</div>';
+  const grid = sq => { const last = {}; const N = sq.length;
+    sq.forEach((x,i)=>{
+      if(mode==='f') last[x.n.slice(0,2)] = i;
+      else if(mode==='b') last[x.n.slice(3)] = i;
+      else { const ds=x.n.split(''); for(let a=0;a<5;a++) for(let b=a+1;b<5;b++){ const k=[ds[a],ds[b]].sort().join(''); last[k]=i; } }
+    });
+    const cells = []; for(let i=0;i<100;i++){ const p=String(i).padStart(2,'0'); if(mode==='a' && p[0]>p[1]) { cells.push(null); continue; } cells.push({p, out: last[p]===undefined ? N : N-1-last[p]}); }
+    const real = cells.filter(Boolean).sort((a,b)=>b.out-a.out);
+    const t1 = real[Math.min(9,real.length-1)].out, t2 = real[Math.min(29,real.length-1)].out;
+    return '<div class="pgrid">'+cells.map(x=> x ? `<div class="pc ${x.out>=t1?'l3':x.out>=t2?'l2':x.out>=(avg||60)?'l1':''}" title="${x.p}: ${x.out} draws since it last came">${x.p}<small>${x.out}</small></div>` : '<div></div>').join('')+'</div>'; };
+  const secs = [['All draws', all]];
+  for(const sl of ['m','e']){ const q = all.filter(x=>x.s===sl); if(q.length && q.length < all.length) secs.push([slotName(c, sl), q]); }
+  let h = secs.map(([lab, q], i)=> `<div class="sub-h"${i?'':' style="margin-top:0"'}>${esc(lab)} <span style="text-transform:none;letter-spacing:0;font-family:var(--body);color:var(--muted)">${q.length.toLocaleString()} draws</span></div>`+grid(q)).join('');
   h += `<div class="legend"><span><i style="background:var(--accent)"></i>10 longest out</span><span><i style="background:var(--accent-soft)"></i>next 20</span>${avg?'<span><i style="background:var(--warn-soft)"></i>past the average gap of 100 draws</span>':''}</div>`;
-  h += `<div class="note">${esc(nm(c))}, ${N.toLocaleString()} draws loaded. Each cell is a pair and the number of draws since it last came. ${mode==='a'?'Any two digits anywhere in the number, any order.':'A front or back pair comes once every 100 draws on average.'} PA, OH, DC, LA, MD and DE sell Front/Back Pair bets ($50 per $1). A pair that is far out is no more likely to come next draw than any other.</div>`;
+  h += `<div class="note">${esc(nm(c))}, ${all.length.toLocaleString()} draws loaded. Each cell is a pair and the number of draws since it last came; the sections under All draws count only that draw of the day. ${mode==='a'?'Any two digits anywhere in the number, any order.':'A front or back pair comes once every 100 draws on average.'} PA, OH, DC, LA, MD and DE sell Front/Back Pair bets ($50 per $1). A pair that is far out is no more likely to come next draw than any other.</div>`;
   $('prOut').innerHTML = h;
 }
 

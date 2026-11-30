@@ -2960,6 +2960,18 @@ function undoPairBackfill(){
   const arr=(DB.pairHist||{})[b.S]||[]; const del=new Set(b.dates);
   DB.pairHist[b.S]=arr.filter(e=>!del.has(e.date)); save(); PAIRTEST_CACHE=null; renderPairs();
 }
+/* ===== Pairs by draw (added Nov 30 2026) — Marcus: "all, morning, midday, evening and night section, so I know what pairs are missing each draw" =====
+   days = [[{n,s}, ...] per day, in time order], s = 'm' / 'e'. Returns {labels, days:[[label index per draw]]}.
+   A state's sections come from how many day-side and night-side draws it usually has: 1 = Midday / Evening, 2 = Morning + Midday / Evening + Night. */
+function drawSections(days){
+  const cm = {}, ce = {}; let tot = 0;
+  days.forEach(d => { if(!d.length) return; tot++; const m = d.filter(x => x.s === 'm').length, e = d.length - m; cm[m] = (cm[m]||0) + 1; ce[e] = (ce[e]||0) + 1; });
+  const usual = c => { let best = 0; Object.keys(c).forEach(k => { if(+k > best && c[k] >= Math.max(2, tot * 0.05)) best = +k; }); return Math.min(best, 2); };
+  let M = usual(cm), E = usual(ce); if(!M && !E) E = 1;
+  const labels = (M === 2 ? ['Morning','Midday'] : M === 1 ? ['Midday'] : []).concat(E === 2 ? ['Evening','Night'] : E === 1 ? ['Evening'] : []);
+  const out = days.map(d => { let mi = 0, ei = 0; return d.map(x => { if(x.s === 'm' && M) return Math.min(mi++, M-1); if(x.s !== 'm' && E) return M + Math.min(ei++, E-1); return x.s === 'm' ? M : M - 1; }); });
+  return {labels, days: out};
+}
 function renderPairs(){
   const sel=document.getElementById('pairState'), out=document.getElementById('pairOut'), base=document.getElementById('pairBase'), cnt=document.getElementById('pairCount');
   const states=new Set(); (DB.dayLog||[]).forEach(e=>Object.keys(e.dayStates||{}).forEach(c=>states.add(c))); Object.keys(DB.pairHist||{}).forEach(c=>states.add(c));
@@ -2984,15 +2996,25 @@ function renderPairs(){
   const recent=hist.slice(-ND); const seenR=new Set(); let nR=0; recent.forEach(d=>d.draws.forEach(n=>{ nR++; pairsOf(n).forEach(x=>seenR.add(x)); }));
   const missing=PAIRS.filter(x=>!seenR.has(x));
   const expMiss=PAIRS.reduce((acc,x)=>acc+Math.pow(1-PAIR_P[x],nR),0);
-  const missHTML='<div class="sub-h" style="margin-top:0">Pairs missing in the last '+recent.length+' day'+(recent.length>1?'s':'')+' ('+nR+' draws) &mdash; '+missing.length+' of 55'+
+  const missHTML='<div class="sub-h" style="margin-top:0">All draws &mdash; pairs missing in the last '+recent.length+' day'+(recent.length>1?'s':'')+' ('+nR+' draws) &mdash; '+missing.length+' of 55'+
     ' <span style="text-transform:none;letter-spacing:0;font-family:\'Roboto Mono\',monospace;opacity:.75">chance alone leaves about '+expMiss.toFixed(0)+' missing</span></div>'+
     (missing.length ? '<div>'+missing.map(x=>'<span class="chip due" style="cursor:pointer" title="open in Pair Sets" onclick="psFromPair(\''+x+'\')">'+x+'</span>').join('')+'</div>' : '<div class="empty" style="font-size:12px">every pair has shown in this window.</div>')+
     (recent.length<ND ? '<div style="font-size:11px;color:var(--pen);margin-top:4px">only '+recent.length+' days of history for '+nm(S)+' &mdash; backfill below to reach '+ND+'.</div>' : '');
+  /* the same window, one section per draw of the day */
+  const slDays=recent.map(d=>{ const sl=sfSlotSplit(S, d.draws, (((DB.slots||{})[d.date]||{}).p3||{})[S]); return d.draws.map((n,i)=>({n:String(n), s:sl[i]})); });
+  const allDays=hist.map(d=>{ const sl=sfSlotSplit(S, d.draws, (((DB.slots||{})[d.date]||{}).p3||{})[S]); return d.draws.map((n,i)=>({n:String(n), s:sl[i]})); });
+  const DSec=drawSections(allDays), off=allDays.length-slDays.length;
+  const byDrawHTML = DSec.labels.length<2 ? '' : '<div class="sub-h">By draw &mdash; pairs missing in each draw, last '+recent.length+' day'+(recent.length>1?'s':'')+'</div>'+
+    DSec.labels.map((lab,li)=>{ const seen=new Set(); let n=0; slDays.forEach((d,di)=>d.forEach((x,k)=>{ if(DSec.days[off+di][k]!==li) return; n++; pairsOf(x.n).forEach(p=>seen.add(p)); }));
+      const miss=PAIRS.filter(p=>!seen.has(p));
+      return '<div style="margin:8px 0 2px"><b style="font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:12px">'+lab+'</b> <span style="font-size:11px;color:var(--ink-soft)">'+n+' draw'+(n===1?'':'s')+' &middot; '+miss.length+' of 55 missing</span></div>'+
+        (n ? '<div>'+miss.map(x=>'<span class="chip due" style="cursor:pointer" title="open in Pair Sets" onclick="psFromPair(\''+x+'\')">'+x+'</span>').join('')+'</div>' : '<div class="empty" style="font-size:12px">no '+lab.toLowerCase()+' draws in this window.</div>'); }).join('')+
+    '<div style="font-size:11px;color:var(--ink-soft);margin-top:6px">One draw a day gives few results, so each draw&rsquo;s list is longer than the all-draws list above. Raise the days to shorten it.</div>';
   const row=(r,i)=>'<tr'+(i<10?' style="background:rgba(192,57,43,.08)"':'')+'><td><b'+(i<10?' style="color:var(--pen)"':'')+'>'+r.p+'</b></td>'+
     '<td>'+r.out+(r.last?'':' <span style="color:var(--ink-soft);font-size:10px">(never)</span>')+'</td><td>'+r.expGap.toFixed(0)+'</td>'+
     '<td>'+r.ratio.toFixed(1)+'&times;</td><td>'+(r.last? r.last.n+' <span style="color:var(--ink-soft)">'+r.last.date.slice(5)+'</span>':'&mdash;')+'</td>'+
     '<td>'+r.seen+' <span style="color:var(--ink-soft)">/ '+r.exp.toFixed(1)+'</span></td></tr>';
-  out.innerHTML=missHTML+'<div class="sub-h">All 55 pairs by draws out</div><div style="overflow-x:auto"><table class="tbl"><tr><th>pair</th><th title="draws since it last showed">draws out</th><th title="average draws between showings for this pair">avg gap</th>'+
+  out.innerHTML=missHTML+byDrawHTML+'<div class="sub-h">All 55 pairs by draws out</div><div style="overflow-x:auto"><table class="tbl"><tr><th>pair</th><th title="draws since it last showed">draws out</th><th title="average draws between showings for this pair">avg gap</th>'+
     '<th title="draws out ÷ avg gap">out &times;</th><th>last seen</th><th title="times seen in this history / expected">seen / exp</th></tr>'+
     tb.rows.map(row).join('')+'</table></div>'+testHTML;
   base.innerHTML='<b>How to read this.</b> Boxed pairs: 123 holds 12, 13 and 23. <b>Draws out</b> counts draws, not days, so a 3-a-day state and a 1-a-day state compare fairly. '+

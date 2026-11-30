@@ -234,6 +234,18 @@ function comboInfo(k){
 const cof = (k,n) => comboInfo(k).of.get(n) || combosOf(n,k);
 function coverP(k, due){ const C = comboInfo(k).contain; const s = new Set(); for(const t of due) for(const n of C.get(t)) s.add(n); return s.size/10000; }
 function todayCT(){ return new Date().toLocaleDateString('en-CA', { timeZone:'America/Chicago' }); }
+/* ===== Pairs by draw (added Nov 30 2026) — Marcus: "all, morning, midday, evening and night section, so I know what pairs are missing each draw" =====
+   days = [[{n,s}, ...] per day, in time order], s = 'm' / 'e'. Returns {labels, days:[[label index per draw]]}.
+   A state's sections come from how many day-side and night-side draws it usually has: 1 = Midday / Evening, 2 = Morning + Midday / Evening + Night. */
+function drawSections(days){
+  const cm = {}, ce = {}; let tot = 0;
+  days.forEach(d => { if(!d.length) return; tot++; const m = d.filter(x => x.s === 'm').length, e = d.length - m; cm[m] = (cm[m]||0) + 1; ce[e] = (ce[e]||0) + 1; });
+  const usual = c => { let best = 0; Object.keys(c).forEach(k => { if(+k > best && c[k] >= Math.max(2, tot * 0.05)) best = +k; }); return Math.min(best, 2); };
+  let M = usual(cm), E = usual(ce); if(!M && !E) E = 1;
+  const labels = (M === 2 ? ['Morning','Midday'] : M === 1 ? ['Midday'] : []).concat(E === 2 ? ['Evening','Night'] : E === 1 ? ['Evening'] : []);
+  const out = days.map(d => { let mi = 0, ei = 0; return d.map(x => { if(x.s === 'm' && M) return Math.min(mi++, M-1); if(x.s !== 'm' && E) return M + Math.min(ei++, E-1); return x.s === 'm' ? M : M - 1; }); });
+  return {labels, days: out};
+}
 function renderPairs(){
   const st = document.getElementById('pairsState').value, WIN = +document.getElementById('pairsWin').value || 60, k = +document.getElementById('pairsK').value || 2;
   const s = SEQ[st] || []; const I = comboInfo(k); const word = k===2 ? 'pair' : 'triad';
@@ -255,6 +267,20 @@ function renderPairs(){
   const head = `<tr><th>#</th><th>${word}</th><th>Days out</th><th>Usual (days)</th><th>Last seen</th><th></th></tr>`;
   html += `<div class="tscroll"><table class="tbl">${head}${top.map(row).join('')}</table></div>`;
   if(rest.length) html += `<details style="margin-top:8px"><summary style="cursor:pointer;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.09em;font-size:11px;color:var(--ink-soft)">All ${all.length} ${word}s</summary><div class="tscroll"><table class="tbl">${head}${rest.map((r,i) => row(r, i+SHOW)).join('')}</table></div></details>`;
+  { /* one section per draw of the day: what has not shown in that draw in the window */
+    const byD = {}; s.forEach(x => (byD[x.d] = byD[x.d] || []).push(x)); const dts = Object.keys(byD).sort();
+    const fix = dts.map(d => { const a = byD[d]; if(a.every(x => x.s === 'm' || x.s === 'e')) return a; const h = a.length <= 1 ? 0 : Math.ceil(a.length/2); return a.map((x,i) => ({...x, s: i < h ? 'm' : 'e'})); });
+    const DS = drawSections(fix);
+    if(DS.labels.length > 1){
+      html += `<div class="famh" style="margin-top:16px">By draw &mdash; ${word}s missing in each draw, last ${WIN} days</div>`;
+      DS.labels.forEach((lab, li) => { const seen = new Set(); let n = 0;
+        fix.forEach((a, di) => { if(daysBetween(dts[di], today) > WIN) return; a.forEach((x, k2) => { if(DS.days[di][k2] !== li) return; n++; for(const p of cof(k, x.n)) seen.add(p); }); });
+        const miss = I.keys.filter(p => !seen.has(p)); const ch = p => `<span class="chip">${p.split('').join('-')}</span>`;
+        html += `<div style="margin:10px 0 3px"><b style="font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:12px">${lab}</b> <span class="me">${n} draw${n===1?'':'s'} &middot; ${miss.length} of ${I.keys.length} missing</span></div>`;
+        html += !n ? `<div class="note" style="margin:0">No ${lab.toLowerCase()} draws in this window.</div>` : !miss.length ? `<div class="me">every ${word} has shown in this draw.</div>` : miss.length <= 60 ? `<div>${miss.map(ch).join('')}</div>` :
+          `<div>${miss.slice(0,60).map(ch).join('')}</div><details><summary class="me" style="cursor:pointer">show the other ${miss.length-60}</summary><div>${miss.slice(60).map(ch).join('')}</div></details>`; });
+    }
+  }
   const back = s[s.length-1];
   if(back){ const prev = s.slice(0,-1); const came = [...cof(k,back.n)].map(p => { let d = daysBetween(first, back.d); for(let i=prev.length-1;i>=0;i--){ if(cof(k,prev[i].n).has(p)){ d = daysBetween(prev[i].d, back.d); break; } } return {p,d}; }).sort((a,b)=>b.d-a.d);
     html += `<div class="note">Latest draw ${chip(back.n,'seed')} on ${back.d} brought back ${came.map(c => `<b>${c.p.split('').join('-')}</b> (${c.d} days out)`).join(', ')}.</div>`; }
