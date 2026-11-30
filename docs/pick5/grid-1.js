@@ -268,3 +268,46 @@ function renderG5Stack(){
 }
 document.addEventListener('click', e => { if(e.target.closest('[data-g5scopy]')) syCopy(G5S_LAST.join(' '), 'g5sCopied', G5S_LAST.length + ' numbers'); });
 (function(){ const base = renderG5; renderG5 = function(){ const r = base.apply(this, arguments); try{ renderG5Stack(); }catch(err){ console.error(err); } return r; }; })();
+
+/* ══ DATE DIGIT SWAP (Marcus, Nov 30 — after MI 44795 on 11/29 Midday → 44995 on 11/30) ══
+   Each state's latest draw with ONE digit changed to the draw date's last digit or its mirror (0↔5 1↔6 2↔7 3↔8 4↔9):
+   up to 10 numbers, played for that state's next draw.
+   Look back, every state since 2021 (box): same state next draw 109 vs 95.7 by chance (1.14×, not proven);
+   within 3 draws 289 vs 284.8 (1.01×). Week of Nov 23–29: same state 3 vs 3.3. Live test from Nov 30, 2026. */
+const G5D_LIVE = '2026-11-30';
+function g5Swap(x){
+  const dd = +x.d.slice(8, 10) % 10, ms = (dd + 5) % 10, out = [], seen = new Set([srt(x.n)]);
+  for(let p = 0; p < 5; p++) for(const v of [dd, ms]){ const n = x.n.slice(0, p) + v + x.n.slice(p + 1), b = srt(n); if(seen.has(b)) continue; seen.add(b); out.push(n); }
+  return {dd, ms, list:out};
+}
+let G5D_LAST = [], G5D_CACHE = {key:'', R:null};
+function g5dLive(){
+  const key = Object.values(SEQ).reduce((a, b) => a + (b || []).length, 0) + '|' + Object.keys(SEQ).length;
+  if(G5D_CACHE.key === key) return G5D_CACHE.R;
+  const R = {n1:[0, 0, 0], n3:[0, 0, 0]};
+  for(const c of Object.keys(SEQ)){ const q = g5sSeq(c);
+    for(let i = 0; i < q.length - 1; i++){ if(q[i+1].d < G5D_LIVE) continue;
+      const B = g5Swap(q[i]).list.map(srt), nx = q.slice(i + 1, i + 4), pb = B.reduce((a, k) => a + ways(k), 0) / 1e5;
+      R.n1[2]++; R.n1[1] += pb; if(B.includes(srt(nx[0].n))) R.n1[0]++;
+      R.n3[2]++; R.n3[1] += 1 - Math.pow(1 - pb, nx.length); if(nx.some(y => B.includes(srt(y.n)))) R.n3[0]++; } }
+  G5D_CACHE = {key, R}; return R;
+}
+function renderG5Swap(){
+  let box = $('g5Swap');
+  if(!box){ const card = $('g5Card'); if(!card) return; box = document.createElement('div'); box.id = 'g5Swap'; card.parentNode.insertBefore(box, card); }
+  const pick = ($('g5State') && $('g5State').value) || syStates()[0], slot = s => s === 'm' ? 'Mid' : 'Eve';
+  const rows = syStates().map(c => { const q = g5sSeq(c); if(!q.length) return null; const x = q[q.length - 1], S = g5Swap(x); return {c, x, S}; }).filter(Boolean);
+  const me = rows.find(r => r.c === pick);
+  let h = '<div class="sub-h" style="margin-top:14px">Date digit swap &middot; for each state&rsquo;s next draw</div>';
+  if(me) h += `<div class="note" style="margin:0 0 6px"><b>${esc(nm(me.c))}</b>: last draw <span class="mono">${me.x.n}</span> (${fmtShort(me.x.d)} ${slot(me.x.s)}), date digit <b>${me.S.dd}</b>, mirror <b>${me.S.ms}</b> &mdash; one digit changed to ${me.S.dd} or ${me.S.ms}:</div><div class="grfull">` + me.S.list.map(n => `<span class="grchip m" data-look="${n}">${n}<small> ${ways(srt(n))}w</small></span>`).join('') + '</div>';
+  h += '<div class="tw" style="margin-top:8px"><table class="t" style="font-size:13px"><thead><tr><th>State</th><th>From</th><th>Swap numbers (box)</th></tr></thead><tbody>' + rows.map(r =>
+    `<tr${r.c === pick ? ' class="top"' : ''}><td>${esc(nm(r.c))}</td><td class="mono" style="white-space:nowrap">${r.x.n} <span style="color:var(--muted);font-family:var(--body);font-size:12px">${fmtShort(r.x.d)} ${slot(r.x.s)} · ${r.S.dd}/${r.S.ms}</span></td><td class="mono" style="font-size:13px">${r.S.list.map(n => `<span data-look="${n}" style="cursor:pointer">${n}</span>`).join(' ')}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<div class="ctl" style="margin-top:8px"><button class="btn" type="button" data-g5dcopy="me">Copy ${me ? esc(nm(me.c)) + '&rsquo;s' : ''} ${me ? me.S.list.length : 0}</button><button class="btn" type="button" data-g5dcopy="all">Copy all states</button><span id="g5dCopied" style="color:var(--good);font-size:13px" aria-live="polite"></span></div>`;
+  const R = g5dLive(), tile = (k, a) => `<div class="tile"><div class="k">${k}</div><div class="v">${a[0]} / ${a[1].toFixed(2)}</div><div class="k">${a[2]} draw${a[2] === 1 ? '' : 's'} graded, all states${a[1] > 0 && a[2] ? ' · ' + (a[0] / a[1]).toFixed(2) + '×' : ''}</div></div>`;
+  h += `<div class="tiles" style="margin-top:8px">${tile('Live test from ' + fmtShort(G5D_LIVE) + ': swap list, same state&rsquo;s next draw', R.n1)}${tile('Live test: swap list, same state within 3 draws', R.n3)}</div>`;
+  h += '<div class="note">The rule behind Michigan&rsquo;s 44995: its 11/29 Midday was 44795 and that date&rsquo;s digit was 9, so changing the 7 to a 9 gave 44995, which came on 11/30. Each state&rsquo;s latest draw gets one digit changed to its date&rsquo;s last digit or that digit&rsquo;s mirror, about 10 numbers. Look back since 2021, same state: 1.14× chance on the next draw (109 vs 95.7), 1.01× within 3 draws &mdash; a lean, not proof. The live tiles decide.</div>';
+  box.innerHTML = h;
+  G5D_LAST = {me: me ? me.S.list : [], all: syUniq(rows.flatMap(r => r.S.list))};
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-g5dcopy]'); if(!b) return; const L = G5D_LAST[b.dataset.g5dcopy] || []; syCopy(L.join(' '), 'g5dCopied', L.length + ' numbers'); });
+(function(){ const base = renderG5; renderG5 = function(){ const r = base.apply(this, arguments); try{ renderG5Swap(); }catch(err){ console.error(err); } return r; }; })();
