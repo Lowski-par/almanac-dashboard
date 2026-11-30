@@ -103,6 +103,7 @@ function showTab(t){
   try{ localStorage.setItem('p4tab2', t); }catch(e){}
   if(t === 'log') renderHitLog();
   if(t === 'grid') renderGrid();
+  if(t === 'vt' && window.renderVTrac4) try{ renderVTrac4(); }catch(e){}
   try{ const md = document.getElementById('moreTabs'), b = md && md.querySelector('[data-tab="'+t+'"]'); if(b) md.open = true; }catch(e){}
 }
 function initControls(){

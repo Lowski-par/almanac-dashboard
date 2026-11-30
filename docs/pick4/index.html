@@ -39,6 +39,7 @@ details.moretabs .tabs{margin:6px 0 0}
   <details class="moretabs" id="moreTabs"><summary>More tools &amp; tests</summary>
   <div class="tabs">
     <button class="ghost" data-tab="hot" onclick="showTab('hot')">Hottest board (8 systems)</button>
+    <button class="ghost" data-tab="vt" onclick="showTab('vt')">VTrac</button>
     <button class="ghost" data-tab="need" onclick="showTab('need')">State Specific BAAABY</button>
     <button class="ghost" data-tab="pairs" onclick="showTab('pairs')">Missing Pairs</button>
     <button class="ghost" data-tab="rel" onclick="showTab('rel')">Relatives</button>
@@ -250,6 +251,10 @@ details.moretabs .tabs{margin:6px 0 0}
     <h2>Today&rsquo;s board &mdash; Consensus <span class="count">pick a state for its list &middot; every system together &mdash; numbers ranked by how many systems point at them</span></h2>
     <div id="consHost" style="margin-top:10px"></div>
   </section>
+  <section id="tab-vt" class="card" hidden>
+    <h2>VTrac <span class="count">Lottery Post VTracs &mdash; each state&rsquo;s longest-out patterns, any order and straight (0&amp;5=1 1&amp;6=2 2&amp;7=3 3&amp;8=4 4&amp;9=5)</span></h2>
+    <div id="vtHost" style="margin-top:10px"></div>
+  </section>
   <section id="tab-log" class="card" hidden>
     <h2>Hit Log <span class="count">is each signal actually helping?</span></h2>
     <div id="logBody" class="note">Open this tab to build the log&hellip;</div>
@@ -265,8 +270,9 @@ details.moretabs .tabs{margin:6px 0 0}
   </section>
 </div>
 <script src="tree.js"></script>
-<script src="app.js?v=1129t"></script>
+<script src="app.js?v=1130vt"></script>
 <script src="garun-1.js?v=1128c"></script>
+<script src="vtrac4-1.js"></script>
 <script src="cons-p4.js"></script>
 <script src="consensus-1.js"></script>
 <script src="asof-1.js?v=1"></script>
