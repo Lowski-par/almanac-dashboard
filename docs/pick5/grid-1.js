@@ -311,3 +311,62 @@ function renderG5Swap(){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-g5dcopy]'); if(!b) return; const L = G5D_LAST[b.dataset.g5dcopy] || []; syCopy(L.join(' '), 'g5dCopied', L.length + ' numbers'); });
 (function(){ const base = renderG5; renderG5 = function(){ const r = base.apply(this, arguments); try{ renderG5Swap(); }catch(err){ console.error(err); } return r; }; })();
+
+/* ══ GRID 5 · ALL STATES — HOTTEST NUMBERS, MOST CONVERGENCE (Marcus, Nov 30) ══
+   State = "All states": every state's Grid 5 numbers in one board, styled like the VTrac "Hottest" board.
+   Pool = each state's latest draw → its ranked Grid 5 top 15 (Master Grid tiers + boosts), its stacked-on-3+-grids list
+   (straight runs left out) and its date digit swap. Each number is then counted against every system on Today's board.
+   Ranked by how many systems agree, then how many Grid 5 sources, then how many states. Red = top 6, orange = next 6.
+   History (honest): Today's board agreement did not beat chance (7+ systems 0.90x); Grid 5 mirror lines 1.12x next draw,
+   swap 1.14x, stacks 0.94x — none proven. Agreement only shortens the list. */
+const G5H_BL = {'Grid 5 ranked':'G', 'Stacked 3+ grids':'K', 'Date digit swap':'W'};
+const g5hLetter = s => G5H_BL[s] || (typeof SY_BL !== 'undefined' && SY_BL[s]) || 'R';
+let G5H_CACHE = {key:'', rows:null}, G5H_LAST = [];
+function g5HotAll(){
+  const P = syPlayDay(), key = P + '|' + Object.values(SEQ).reduce((a, b) => a + (b || []).length, 0);
+  if(G5H_CACHE.key === key) return G5H_CACHE.rows;
+  const M = new Map(), add = (k, n, src, c, info) => { let e = M.get(k); if(!e){ e = {k, n, src:new Set(), st:new Set(), info:[], tier:9}; M.set(k, e); } e.src.add(src); e.st.add(c); e.info.push(info); return e; };
+  for(const c of syStates()){
+    const q = g5sSeq(c).filter(x => x.d <= P); if(q.length < 30) continue;
+    const i = q.length - 1, x = q[i], S = g5Stats(q, i, P), R = g5Rank(g5Grids('B', x.n), S, srt(x.n)).slice(0, 15);
+    for(const r of R){ const e = add(r.k, r.n, 'Grid 5 ranked', c, nm(c) + ': ' + G5_TIER[r.tier] + (r.boost ? ' +' + r.boost : '')); e.tier = Math.min(e.tier, r.tier); }
+    for(const s of g5Stack(q, i)){ const e = add(s.k, s.k, 'Stacked 3+ grids', c, nm(c) + ': on ' + s.n + ' grids'); e.stack = Math.max(e.stack || 0, s.n); }
+    for(const n of g5Swap(x).list) add(srt(n), n, 'Date digit swap', c, nm(c) + ': swap of ' + x.n);
+  }
+  let B = null; try{ B = syBoard(P, P, 100000); }catch(err){ console.error(err); }
+  const bv = new Map(); if(B) for(const r of B.rows) bv.set(r.k, r.v);
+  const rows = [...M.values()].map(e => { const v = syUniq([...e.src, ...(bv.get(e.k) || [])]); return {...e, v, n5:e.src.size, sys:v.length}; });
+  rows.sort((a, b) => b.sys - a.sys || b.n5 - a.n5 || b.st.size - a.st.size || a.tier - b.tier || ways(b.k) - ways(a.k) || a.k.localeCompare(b.k));
+  G5H_CACHE = {key, rows}; return rows;
+}
+function renderG5All(){
+  const out = $('g5Out'); if(!out) return;
+  const rows = g5HotAll(), P = syPlayDay(), seen = new Set(), tiles = [];
+  for(const r of rows){ if(seen.has(r.k)) continue; seen.add(r.k); tiles.push(r); if(tiles.length === 12) break; }
+  const meta = r => (r.tier < 9 ? G5_TIER[r.tier] : r.stack ? 'on ' + r.stack + ' grids' : 'date digit swap');
+  let h = '<div class="vt5board"><p class="vt5bh">Hottest Grid 5 numbers &mdash; all states, most convergence</p><p class="vt5bs">Every state&rsquo;s Grid 5 numbers for ' + fmtShort(P) + ' (ranked grid lines, stacked on 3+ grids, date digit swap), ranked by how many of the page&rsquo;s systems are calling them. Tap a number to look it up.</p><div class="vt5tiles">' +
+    tiles.map((r, i) => `<div class="vt5tile ${i < 6 ? 'hot' : 'warm'}" data-look="${r.n}" title="${esc(r.v.join(', '))}"><div class="vt5l">${[...new Set(r.v.map(g5hLetter))].join('')}</div><div class="vt5n">${r.n}</div><div class="vt5m">${r.sys} SYS &middot; ${esc(meta(r))} &middot; ${ways(r.k)}-way</div><div class="vt5m">${esc([...r.st].map(nm).join(', '))}</div></div>`).join('') +
+    '</div><div class="vt5leg"><span><b style="color:#FF6B5E">&#9632; Red</b> &mdash; top 6 most converged</span><span><b style="color:#FF9E4A">&#9632; Orange</b> &mdash; next 6</span><span>letters: <b>G</b> Grid 5 ranked line &middot; <b>K</b> stacked on 3+ grids &middot; <b>W</b> date digit swap &middot; the rest are Today&rsquo;s board letters &middot; &ldquo;sys&rdquo; = systems agreeing &middot; &ldquo;-way&rdquo; = how many orders the box can come in</span></div>' +
+    '<div class="vt5warn">&#9888; Agreement between systems only shortens the list. In the look back none of these beat the odds: Today&rsquo;s board with 7+ systems came 0.90&times; chance, Grid 5 mirror lines 1.12&times;, the swap 1.14&times;, stacks 0.94&times;.</div></div>';
+  h += `<div class="ctl" style="margin-top:8px"><button class="btn primary" type="button" data-g5hcopy="12">Copy the top 12</button><button class="btn" type="button" data-g5hcopy="all">Copy all ${rows.length}</button><span id="g5hCopied" style="color:var(--good);font-size:13px" aria-live="polite"></span></div>`;
+  h += `<details style="margin-top:8px"><summary style="cursor:pointer" class="sub-h">Full list (${rows.length}) with every system and state</summary><div class="tw"><table class="t" style="font-size:13px"><thead><tr><th>#</th><th>Number</th><th>Systems</th><th>Which</th><th>States</th></tr></thead><tbody>` +
+    rows.slice(0, 150).map((r, i) => `<tr${i < 6 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td class="n"><span data-look="${r.n}" style="cursor:pointer">${r.n}</span><span class="tag">${ways(r.k)}w</span></td><td class="num">${r.sys}</td><td>${[...new Set(r.v.map(g5hLetter))].map(l => `<span class="tag">${l}</span>`).join('')} <span style="color:var(--muted)">${esc(r.v.join(', '))}</span></td><td style="font-size:12.5px">${esc(syUniq(r.info).slice(0, 4).join(' · '))}${r.info.length > 4 ? ' +' + (r.info.length - 4) : ''}</td></tr>`).join('') + '</tbody></table></div></details>';
+  h += '<div class="note">Pick one state in the State box to see its grids, its ranking and its own lists.</div>';
+  out.innerHTML = h; G5H_LAST = {12: tiles.map(r => r.n), all: rows.map(r => r.n)};
+  const st = $('g5Stack'); if(st) st.innerHTML = '';
+  try{ g5Card(); }catch(err){}
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-g5hcopy]'); if(!b) return; const L = G5H_LAST[b.dataset.g5hcopy] || []; syCopy(L.join(' '), 'g5hCopied', L.length + ' numbers'); });
+let G5H_BOOT = false;
+function g5hOpt(){
+  const sel = $('g5State'); if(!sel || !sel.options.length) return sel;
+  if(!sel.querySelector('option[value="all"]')){ const o = document.createElement('option'); o.value = 'all'; o.textContent = 'All states (hottest)'; sel.insertBefore(o, sel.firstChild); }
+  if(!G5H_BOOT){ G5H_BOOT = true; if(store('g5State') === 'all') sel.value = 'all'; }
+  return sel;
+}
+(function(){ const base = renderG5; renderG5 = function(){
+  let sel = g5hOpt();
+  if(!(sel && sel.value === 'all')){ const r = base.apply(this, arguments); sel = g5hOpt(); if(!(sel && sel.value === 'all')) return r; }
+  if(!Object.keys(SEQ).length) return;
+  $('g5CustomWrap').hidden = $('g5Key').value !== 'custom'; renderG5All(); try{ renderG5Swap(); }catch(err){}
+}; })();
