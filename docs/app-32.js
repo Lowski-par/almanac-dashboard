@@ -3840,14 +3840,26 @@ try{ renderMirror(); }catch(e){}
 /* ===== State year rundown (replaces the state-matched track record) =====
    Pick a state: every box (any order) it has NOT had in the last year, the boxes
    longest out, and the ten series — Pick 3 only. */
+/* Dec 2 2026 (Marcus): pick the draw (All / Morning / Midday / Evening / Night) and the look-back (60 days ... 12 months) for this block */
+let ST_DRAW = 'All draws', ST_WIN = 365;
+function stYearSet(k, v){ if(k === 'draw') ST_DRAW = v; else ST_WIN = +v || 365; renderStateView(); }
 function stateYearHTML(S){
   const log = DB.dayLog.filter(e => e.date && e.dayStates && e.dayStates[S] && e.dayStates[S].length);
   if(!log.length) return '<div class="empty">No draws for this state yet.</div>';
   const last = log[log.length-1].date;
-  const from = isoAdd(last, -364);
-  const yr = log.filter(e => e.date >= from);
-  const seq = []; yr.forEach(e => e.dayStates[S].forEach(n => seq.push({d:e.date, n})));
+  const WINS = [[60,'60 days'],[90,'90 days'],[180,'6 months'],[365,'12 months']], winLab = (WINS.find(w => w[0] === ST_WIN) || WINS[3])[1];
+  const from = isoAdd(last, -(ST_WIN - 1));
+  /* which draw of the day each result is (same sections as Pairs out) */
+  const slDays = log.map(e => { const ns = e.dayStates[S], sl = sfSlotSplit(S, ns, (((DB.slots||{})[e.date]||{}).p3||{})[S]); return ns.map((n,i) => ({n:String(n), s:sl[i]})); });
+  const DSec = drawSections(slDays), draws = ['All draws'].concat(DSec.labels.length > 1 ? DSec.labels : []);
+  if(draws.indexOf(ST_DRAW) < 0) ST_DRAW = 'All draws';
+  const want = draws.indexOf(ST_DRAW) - 1;
+  const seq = []; log.forEach((e, di) => { if(e.date < from) return; e.dayStates[S].forEach((n, k) => { if(want < 0 || DSec.days[di][k] === want) seq.push({d:e.date, n}); }); });
   const N = seq.length;
+  const ctl = '<div class="controls" style="margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><span style="display:flex;flex-wrap:wrap;gap:4px">'+
+    draws.map(d => '<button type="button" class="ghost" style="'+(d === ST_DRAW ? 'background:var(--ink);color:#fff;border-color:var(--ink)' : '')+'" onclick="stYearSet(\'draw\',\''+d+'\')">'+d+'</button>').join('')+'</span>'+
+    '<label>Look back <select onchange="stYearSet(\'win\',this.value)">'+WINS.map(w => '<option value="'+w[0]+'"'+(w[0] === ST_WIN ? ' selected' : '')+'>'+w[1]+'</option>').join('')+'</select></label></div>';
+  if(!N) return ctl+'<div class="empty">No '+ST_DRAW.toLowerCase()+' draws for '+nm(S)+' in the last '+winLab+'.</div>';
   const lab = d => new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   const labS = d => new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const cnt = {}, lastAt = {};
@@ -3860,19 +3872,19 @@ function stateYearHTML(S){
     .sort((a,b) => b.since - a.since || a.k.localeCompare(b.k));
   const firstD = seq[0].d, fullYear = firstD <= isoAdd(from, 7);
   const chip = (k, sub) => '<span class="chip" style="cursor:pointer" onclick="openLookup(\''+k+'\')" title="'+kind(k)+' &middot; '+ways(k)+' way'+(ways(k)>1?'s':'')+'">'+k+(sub?'<span class="ago">'+sub+'</span>':'')+'</span>';
-  let h = '<div class="sub-h">'+nm(S)+' &mdash; box numbers, '+(fullYear?'last 12 months':'since '+lab(firstD))+' ('+N.toLocaleString()+' draws, through '+labS(last)+')</div>';
-  if(!fullYear) h += '<div style="font-size:11px;color:var(--pen);margin:-2px 0 6px">History for this state starts '+lab(firstD)+'; older months are being added and this fills to a full year on its own.</div>';
+  let h = ctl+'<div class="sub-h">'+nm(S)+' &mdash; '+(want < 0 ? '' : ST_DRAW+' draw &mdash; ')+'box numbers, '+(fullYear?'last '+winLab:'since '+lab(firstD))+' ('+N.toLocaleString()+' draws, through '+labS(last)+')</div>';
+  if(!fullYear) h += '<div style="font-size:11px;color:var(--pen);margin:-2px 0 6px">History for this state starts '+lab(firstD)+'; so this window is shorter than the '+winLab+' picked.</div>';
   ['single','double','triple'].forEach(t => {
     const ms = missing.filter(k => kind(k) === t);
     h += '<div class="arow" style="align-items:flex-start"><span class="key" style="font-size:12px;min-width:150px">Never came &mdash; '+t+'s <span style="opacity:.6">('+ms.length+')</span></span><span class="note" style="max-width:none">'+
       (ms.length ? ms.map(k => chip(k)).join('') : '<span style="opacity:.55">every '+t+' came</span>')+'</span></div>';
   });
-  h += '<div class="sub-h">Longest out &mdash; came this year, not lately</div><div>'+
+  h += '<div class="sub-h">Longest out &mdash; came in the last '+winLab+', not lately</div><div>'+
     out.slice(0,24).map(x => chip(x.k, x.since+' draws &middot; '+labS(x.d))).join('')+'</div>';
   const SER = ['012','123','234','345','456','567','678','789','089','019'];
   const serName = {'089':'890','019':'901'};
   h += '<div class="sub-h">Series</div><div style="overflow-x:auto"><table class="tbl"><tr><th>series</th><th>times</th><th>last came</th><th>draws since</th></tr>'+
-    SER.map(k => { const L = lastAt[k]; return '<tr><td><b>'+(serName[k]||k)+'</b></td><td>'+(cnt[k]||0)+'</td><td>'+(L ? lab(L.d)+' as '+L.n : '<b style="color:var(--pen)">not this year</b>')+'</td><td>'+(L ? N-1-L.i : '&mdash;')+'</td></tr>'; }).join('')+'</table></div>';
+    SER.map(k => { const L = lastAt[k]; return '<tr><td><b>'+(serName[k]||k)+'</b></td><td>'+(cnt[k]||0)+'</td><td>'+(L ? lab(L.d)+' as '+L.n : '<b style="color:var(--pen)">not in this window</b>')+'</td><td>'+(L ? N-1-L.i : '&mdash;')+'</td></tr>'; }).join('')+'</table></div>';
   const expMiss = boxes.reduce((a,k) => a + Math.pow(1 - ways(k)/1000, N), 0);
   h += '<div class="baseline">Any order counts (box). Tap a number to look it up. With '+N.toLocaleString()+' draws, about '+Math.round(expMiss)+' of the 220 boxes go missing by chance alone &mdash; mostly triples, which have one way to come &mdash; and this state has '+missing.length+'. Being missing or long out does not make a box more likely next draw: each box keeps its own odds (1 in 1,000 a triple, 3 in 1,000 a double, 6 in 1,000 a single).</div>';
   return h;
@@ -3881,7 +3893,7 @@ function stateYearHTML(S){
     const r = _rsv.apply(this, arguments);
     const S = (document.getElementById('stSel')||{}).value;
     const sc = document.getElementById('stScore'), per = document.getElementById('stPerState'), base = document.getElementById('stBase');
-    if(sc) sc.innerHTML = S ? stateYearHTML(S) : '<div class="empty" style="font-size:12px">Pick a state above for its year rundown: box numbers it never had, the ones longest out, and the series.</div>';
+    if(sc) sc.innerHTML = S ? stateYearHTML(S) : '<div class="empty" style="font-size:12px">Pick a state above for its rundown: box numbers that did not come, the ones longest out, and the series &mdash; for all draws or one draw (morning, midday, evening, night), over 60 days to 12 months.</div>';
     if(per) per.innerHTML = ''; if(base) base.innerHTML = '';
     return r; }; }
 
