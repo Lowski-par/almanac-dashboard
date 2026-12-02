@@ -12,6 +12,11 @@ const ways = b => { const c = {}; for(const ch of b) c[ch] = (c[ch]||0) + 1; ret
 const PAY = N === 3 ? {6:80, 3:160, 1:500} : {24:200, 12:400, 6:800, 4:1200, 1:5000};   // typical box payout per $1 (a triple / quad pays as a straight)
 const add = (d, k) => { const t = new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+k); return t.toISOString().slice(0,10); };
 function playDay(){ const S = C.seq(); let last = ''; for(const c in S) for(const x of S[c]) if(x.d > last) last = x.d; const t = C.today(); return t > last ? t : last; }
+/* copy buttons (Dec 1 2026): any element with data-copy puts that text on the clipboard */
+if(!window.__vtCopy){ window.__vtCopy = true; document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-copy]'); if(!b) return;
+  const txt = b.dataset.copy, done = ok => { const o = b.dataset.lab || (b.dataset.lab = b.textContent); b.textContent = ok ? 'Copied ✓' : 'Could not copy'; setTimeout(() => b.textContent = o, 1600); };
+  const old = () => { try{ const t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); }catch(e){ done(false); } };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), old); else old(); }); }
 function mount(){
   if($g('vtHot')) return true; const o = $g('vtOut'); if(!o || !window.consTally || !dueFn()) return false;
   const d = document.createElement('div'); d.id = 'vtHot'; d.style.marginTop = '14px';
@@ -32,6 +37,7 @@ function render(){
   let R; try{ R = rowsFor(st, playDay(), false, n); }catch(e){ console.error(e); out.innerHTML = '<div class="note">Could not build the list.</div>'; return; }
   const hot = R.rows.filter(r => r.n >= 1), name = k => (R.sys.find(s => s.k === k) || {}).name || k;
   out.innerHTML = '<div class="note" style="margin:0 0 6px"><b>'+hot.length+'</b> of '+R.rows.length+' VTrac numbers in '+C.name(st)+' are on at least one other system today.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">'+(hot.length ? '<button type="button" class="ghost" data-copy="'+hot.map(r => r.b).join(' ')+'">Copy these '+hot.length+' numbers</button>' : '')+'<button type="button" class="ghost" data-copy="'+R.rows.map(r => r.b).join(' ')+'">Copy all '+R.rows.length+' VTrac numbers</button></div>'+
     (hot.length ? '<div style="overflow-x:auto"><table class="tbl" style="font-size:13px"><tr><th>Number</th><th>VTrac</th><th>Systems</th><th>Which</th></tr>'+
       hot.map(r => '<tr'+(r.n >= 3 ? ' style="background:rgba(192,57,43,.08)"' : r.n === 2 ? ' style="background:rgba(224,123,0,.07)"' : '')+'><td><b data-n="'+r.b+'" style="font-family:\'Roboto Mono\',monospace;font-size:16px;letter-spacing:.08em;cursor:pointer">'+r.b+'</b></td><td>v'+r.v+' <small>out '+r.out+'</small></td><td>'+r.n+'</td><td>'+
         r.ks.map(k => '<i class="csb">'+k+'</i>').join('')+' <small>'+r.ks.map(name).join(', ')+'</small></td></tr>').join('')+'</table></div>' : '')+

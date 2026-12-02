@@ -44,6 +44,11 @@ function boardVotes(P, seedTo){
 const votesFor = (k, V) => V.m.get(k) || V.pat(k);
 const letter = s => (typeof SY_BL !== 'undefined' && SY_BL[s]) || 'R';
 const npat = () => +(($g('vt5N') || {}).value || 3);
+/* copy buttons (Dec 1 2026): any element with data-copy puts that text on the clipboard */
+if(!window.__vtCopy){ window.__vtCopy = true; document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-copy]'); if(!b) return;
+  const txt = b.dataset.copy, done = ok => { const o = b.dataset.lab || (b.dataset.lab = b.textContent); b.textContent = ok ? 'Copied ✓' : 'Could not copy'; setTimeout(() => b.textContent = o, 1600); };
+  const old = () => { try{ const t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); done(ok); }catch(e){ done(false); } };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), old); else old(); }); }
 function hotRows(st, P, seedTo, before){   // the state's longest-out patterns' boxes, with the other systems' votes
   const V = boardVotes(P, seedTo), D = due(st, before), out = [];
   for(const r of D.rows.slice(0, npat())) for(const b of MAP[r.v]){ const v = votesFor(b, V); out.push({b, pat:r.v, out:r.out, v, n:v.length}); }
@@ -59,7 +64,9 @@ function hotHTML(rows, showState){
       return '<div class="vt5tile '+(i < 6 ? 'hot' : 'warm')+'" data-look="'+r.b+'" title="'+esc(r.v.join(', '))+'"><div class="vt5l">'+[...new Set(r.v.map(letter))].join('')+'</div><div class="vt5n">'+r.b+'</div><div class="vt5m">'+r.n+' SYS &middot; v'+r.pat+' &middot; OUT '+r.out+'</div>'+(st.length ? '<div class="vt5m">'+esc([...new Set(st)].join(', '))+'</div>' : '')+'</div>'; }).join('')+
     '</div><div class="vt5leg"><span><b style="color:#FF6B5E">&#9632; Red</b> &mdash; top 6 most converged</span><span><b style="color:#FF9E4A">&#9632; Orange</b> &mdash; next 6</span><span>letters = which systems point here (same as Today&rsquo;s board) &middot; &ldquo;sys&rdquo; = systems agreeing &middot; &ldquo;out&rdquo; = draws since that VTrac pattern last came</span></div>'+
     '<div class="vt5warn">&#9888; These are long-out patterns, mostly numbers with repeated digits. A number that has been out a long time is no likelier tonight than any other; agreement between systems only shortens the list.</div></div>';
-  return board+'<details style="margin-top:8px"><summary style="cursor:pointer" class="sub-h">Full list ('+hot.length+') with every system named</summary><div class="tw"><table class="t" style="font-size:13px"><thead><tr>'+(showState ? '<th>State</th>' : '')+'<th>Number</th><th>VTrac</th><th>Systems</th><th>Which</th></tr></thead><tbody>'+
+  const uq = L => [...new Set(L.map(r => r.b))];
+  const copyRow = '<div class="ctl" style="margin:8px 0 0"><button class="btn" type="button" data-copy="'+uq(hot).join(' ')+'">Copy these '+uq(hot).length+' numbers</button><button class="btn" type="button" data-copy="'+uq(rows).join(' ')+'">Copy all '+uq(rows).length+' VTrac numbers</button></div>';
+  return board+copyRow+'<details style="margin-top:8px"><summary style="cursor:pointer" class="sub-h">Full list ('+hot.length+') with every system named</summary><div class="tw"><table class="t" style="font-size:13px"><thead><tr>'+(showState ? '<th>State</th>' : '')+'<th>Number</th><th>VTrac</th><th>Systems</th><th>Which</th></tr></thead><tbody>'+
     hot.map(r => '<tr'+(r.n >= 3 ? ' class="top"' : '')+'>'+(showState ? '<td>'+esc(C.name(r.st))+'</td>' : '')+'<td class="n"><span class="vtn5" data-look="'+r.b+'" style="font-size:15px">'+r.b+'</span></td><td>v'+r.pat+' <span style="color:var(--muted)">out '+r.out+'</span></td><td class="num">'+r.n+'</td><td>'+
       [...new Set(r.v.map(letter))].map(l => '<span class="tag">'+l+'</span>').join('')+' <span style="color:var(--muted)">'+esc(r.v.join(', '))+'</span></td></tr>').join('')+'</tbody></table></div></details>';
 }
