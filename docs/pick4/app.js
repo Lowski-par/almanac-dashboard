@@ -1606,7 +1606,7 @@ const N = C.N, MIR = d => (d + 5) % 10, mod = x => ((x % 10) + 10) % 10, srtN = 
 const $g = id => document.getElementById(id);
 const FILL_NAME = {ring:'ring fill, counter-clockwise', ringcw:'ring fill, clockwise', row:'row fill (5832 sheet)', rowcw:'row fill (5832 sheet), clockwise'};
 function grid(seed, mode){
-  if(mode === true) mode = 'ringcw'; if(!FILL_NAME[mode]) mode = 'ring';
+  if(mode === true) mode = 'ringcw'; if(!FILL_NAME[mode]) mode = 'row';   /* Pick 4 default = row fill: matches Marcus's 5832 sheet (Dec 7) */
   return mode === 'row' ? rowGrid(seed, false) : mode === 'rowcw' ? rowGrid(seed, true) : ringGrid(seed, mode === 'ringcw');
 }
 function ringGrid(seed, cw){
@@ -1694,7 +1694,7 @@ function mount(){
     '<label>State <select id="grState"><option value="">&mdash; type a seed or pick &mdash;</option></select></label>'+
     '<label>Seed <input id="grSeed" inputmode="numeric" maxlength="'+N+'" placeholder="'+'583 5831 58317'.split(' ')[N-3]+'" style="width:'+(50+N*10)+'px"></label>'+
     '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option></select></label>'+
-    '<label>Fill <select id="grDir"><option value="ring" selected>Ring, counter-clockwise (preferred)</option><option value="ringcw">Ring, clockwise</option><option value="row">Row fill (5832 sheet)</option><option value="rowcw">Row fill, clockwise</option></select></label>'+
+    '<label>Fill <select id="grDir"><option value="row" selected>Row fill (5832 sheet, preferred)</option><option value="rowcw">Row fill, clockwise</option><option value="ring">Ring, counter-clockwise</option><option value="ringcw">Ring, clockwise</option></select></label>'+
     '<label>Show <select id="grTop"><option value="10"'+(C.top===10?' selected':'')+'>Top 10</option><option value="15"'+(C.top===15?' selected':'')+'>Top 15</option></select></label>'+
     '</div><div id="grOut"><div class="empty note">Type a '+N+'-digit seed, or pick a state to use its latest draw.</div></div>';
   $g('grState').onchange = render; $g('grMethod').onchange = render; $g('grDir').onchange = render; $g('grTop').onchange = render;

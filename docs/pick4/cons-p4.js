@@ -10,7 +10,7 @@ window.CONS_CFG = { N:4, _c:new Map(),
     const before = past ? q.filter(x => x.d < D) : q;
     if(st && before.length){
       try{ const mid = [...before].reverse().find(x => x.s === 'm') || before[before.length-1]; add('R', 'GA Rundown play list', window.gaBuild(mid.n, D, [], 12, st, null).list.map(x => x.n), true); }catch(e){}
-      try{ const fill = (document.getElementById('grDir')||{}).value || 'ring'; add('X', 'Master Grid Top 15', window.gridBuild(before[before.length-1].n, fill, st).ranked.slice(0, 15).map(e => e.n), true); }catch(e){}
+      try{ const fill = (document.getElementById('grDir')||{}).value || 'row'; add('X', 'Master Grid Top 15', window.gridBuild(before[before.length-1].n, fill, st).ranked.slice(0, 15).map(e => e.n), true); }catch(e){}
     }
     try{ const rows = needList(reg, D, 7, 0, null, dsYearMode(), false, D).all.filter(r => !r.fell);
       for(const [k, f, name] of [['G','g','100 Grand'],['Q','q','Big Quad Energy'],['Y','y','My Lil Yeah'],['P','p','Missing pairs / triads'],['N','n','Neighbors'],['V','v','Vibrations'],['M','m','Mirror Doubles'],['S','s','Date Sum']])
