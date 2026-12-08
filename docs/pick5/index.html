@@ -187,6 +187,10 @@ details.moredrawer .moreinner{padding:0 10px 10px}
   </div>
 </details>
 
+<details class="panel" open id="pCons"><summary><h2>Consensus</h2><span class="sub">the same board as Pick 3 and Pick 4: how many systems call each number, any day you pick, and how many days it has been called</span></summary>
+  <div class="pbody"><div id="consHost"></div></div>
+</details>
+
 <details class="panel" open id="pDraws"><summary><h2>What every state drew</h2><span class="sub" id="drawsSub"></span></summary>
   <div class="pbody">
   <div class="ctl"><label>States <select id="drawsOnly"><option value="">every state with Pick 4 or Pick 5</option><option value="p5">only the 10 Pick 5 states</option></select></label></div>
@@ -501,6 +505,8 @@ window.gaPlayBoxes = (n, iso) => window.gaBuild ? window.gaBuild(n, iso, [], 12,
 <script src="asof-1.js?v=1"></script>
 <script>window.VT_CFG = window.GA_CFG;</script>
 <script src="vtrac5-1.js?v=6"></script>
+<script src="cons-p5.js?v=1"></script>
+<script src="consensus-3.js"></script>
 
 
 </body></html>

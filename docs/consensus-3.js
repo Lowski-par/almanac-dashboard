@@ -57,6 +57,7 @@ function render(){
   if(sel.options.length !== 1 + keys.length + (RG.length ? RG.length + 1 : 0)){ const keep = sel.value; sel.innerHTML = '<option value="">&mdash; all states (no grid / GA votes) &mdash;</option>'+
     (RG.length ? '<option value="*regions">&mdash; all regions combined &mdash;</option>'+RG.map(r => '<option value="'+r.k+'">Region: '+r.name+'</option>').join('') : '')+keys.map(c => '<option value="'+c+'">'+C.name(c)+'</option>').join(''); if(keep) sel.value = keep; }
   const out = $g('consOut'), st = sel.value, min = +$g('consMin').value || 2, top = +$g('consTop').value || 40, LIVE = playDay();
+  const stS = isState(st) ? st : '';
   const pick = $g('consDay').value, past = !!pick && pick < LIVE, D = past ? pick : LIVE;
   let T; try{ T = tally(D, st, past); }catch(e){ out.innerHTML = '<div class="note">Could not build the board.</div>'; console.error(e); return; }
   const today = drawsOn([D]), came = {}; today.forEach(({c, x}) => { const k = srt(x.n); (came[k] = came[k] || []).push(C.name(c)+' '+x.n); });
@@ -69,7 +70,6 @@ function render(){
   if(T.regions) rows.forEach(r => { const n = r.regs.length; byCount[n] = (byCount[n]||0) + 1; });
   else T.rows.forEach(r => { const n = Math.min(r.ks.length, 5); byCount[n] = (byCount[n]||0) + 1; });
   let h = '';
-  const stS = isState(st) ? st : '';
   if(past){ const shown = rows.slice(0, top), S0 = C.seq(), nSt = stS ? (S0[stS] || []).filter(x => x.d === D).length : 0, nAll = today.length;
     const hitSt = shown.filter(r => (AFT[r.b]||[]).some(a => a.here && a.day)), hitSt7 = shown.filter(r => (AFT[r.b]||[]).some(a => a.here)), hitAny = shown.filter(r => (AFT[r.b]||[]).some(a => a.day));
     const ch = n => shown.reduce((a, r) => a + 1 - Math.pow(1 - ways(r.b)/P, n), 0);
@@ -117,7 +117,7 @@ function repeat(st, D, min, shown, LIVE){
       '<span class="rpk rp2">2 days</span> yellow &middot; <span class="rpk rp3">3 days</span> red, hot &middot; <span class="rpk rp4">4+ days</span> blue, super hot. '+hot+' have been called on 2 or more of the last 21 days.</div>'+
       '<div class="tscroll"><table class="tbl reptbl"><tr><th>number</th>'+RW.map(W => '<th>last '+W+' days</th>').join('')+'</tr>'+
       R.map(x => '<tr><td class="rpn" data-n="'+(x.r.straight || x.r.b)+'">'+(x.r.straight || x.r.b)+'</td>'+x.c.map(k => '<td><span class="rpk '+rcls(k)+'">'+k+'</span></td>').join('')+'</tr>').join('')+'</table></div>'+
-      '<div class="note" style="margin-top:6px">Tested before building (Nov 7 &ndash; Dec 6, every state&rsquo;s own board): numbers on the board 4+ of the last 21 days came in that state 0.85&times; chance, 3 days 1.03&times;, 2 days 0.94&times;, once 1.07&times;. Being called again has not made a number more likely to come &mdash; use it to track, not as proof.</div>';
+      (C.repNote ? '<div class="note" style="margin-top:6px">'+C.repNote+'</div>' : '<div class="note" style="margin-top:6px">Tested before building (Nov 7 &ndash; Dec 6, every state&rsquo;s own board): numbers on the board 4+ of the last 21 days came in that state 0.85&times; chance, 3 days 1.03&times;, 2 days 0.94&times;, once 1.07&times;. Being called again has not made a number more likely to come &mdash; use it to track, not as proof.</div>');
     el.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { try{ C.look(e.dataset.n); }catch(err){} });
     const out = $g('consOut'); if(out) R.forEach(x => { const card = out.querySelector('.conspick[data-b="'+x.r.b+'"] .consst'); if(card && !card.querySelector('.rpk')) card.insertAdjacentHTML('beforeend', ' <span class="rpk '+rcls(x.c[4])+'" title="days on this board in the last 21">'+x.c[4]+'/21</span>'); });
   };
