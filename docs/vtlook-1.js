@@ -46,21 +46,15 @@ function lookup(){
   for(const c in S) for(const x of S[c]){ if(x.d > f21){ n21++; if(vtb(x.n) === v) h21.push({c, x}); } if(vtb(x.n) === v && (!anyLast || x.d > anyLast.x.d)) anyLast = {c, x}; }
   h21.sort((a, b) => a.x.d > b.x.d ? -1 : 1);
   const txt = a => C.name(a.c)+' '+a.x.n+' '+dd(a.x.d)+' '+slotName(a.c, a.x);
-  const mine = boxes.includes(srt(raw));
-  let h = '<div class="note" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--panel)">';
-  h += '<div style="font-size:20px;letter-spacing:.08em;margin-bottom:4px"><b>'+raw+'</b> <span style="font-size:13px;letter-spacing:0">VTrac straight code <b>'+lab(code)+'</b> &middot; any-order pattern <b>'+lab(v)+'</b> ('+kindOf(v)+')</span></div>';
-  h += '<div>Pattern '+lab(v)+' holds <b>'+boxes.length+'</b> box number'+(boxes.length > 1 ? 's' : '')+' ('+pw.toLocaleString()+' straights): about <b>1 in '+Math.round(P / pw).toLocaleString()+'</b> draws lands in it. '+
-    (boxes.length <= 60 ? '<span style="word-break:break-word">'+boxes.map(b => b === srt(raw) ? '<b>'+b+'</b>' : b).join(' ')+'</span>' : 'First 60: '+boxes.slice(0, 60).join(' ')+' &hellip;')+
-    ' <button type="button" class="ghost" data-copy="'+boxes.join(' ')+'" style="padding:2px 8px;font-size:12px">Copy all '+boxes.length+'</button></div>';
-  h += '<div style="margin-top:4px">Straight code '+lab(code)+' = these '+Math.pow(2, N)+' straights: '+straights(code).map(s => s === raw ? '<b>'+s+'</b>' : s).join(' ')+' <button type="button" class="ghost" data-copy="'+straights(code).join(' ')+'" style="padding:2px 8px;font-size:12px">Copy</button></div>';
-  h += '<div class="grh" style="margin:10px 0 4px">Every state &mdash; pattern '+lab(v)+'</div>';
-  h += '<div><b>'+due.length+'</b> state'+(due.length === 1 ? '' : 's')+' have it in their 3 longest-out patterns (the VTrac card&rsquo;s due rule)'+(due.length ? ': '+due.map(r => C.name(r.c)+' #'+r.rank).join(', ') : '')+'. '+
-    'Last 21 days, all states: <b>'+h21.length+'</b> draws in this pattern (chance about '+(n21 * pw / P).toFixed(1)+')'+(h21.length ? ' &mdash; '+h21.slice(0, 6).map(txt).join(', ')+(h21.length > 6 ? ' +'+(h21.length-6)+' more' : '') : anyLast ? ' &mdash; last anywhere: '+txt(anyLast) : '')+'.</div>';
-  h += '<div class="tscroll" style="margin-top:6px;max-height:420px;overflow:auto"><table class="tbl" style="font-size:13px"><tr><th>state</th><th>rank (of '+PATS.length+')</th><th>out (draws)</th><th>usual gap</th><th>last came</th><th>in 30 days</th><th>exact code '+lab(code)+' last</th></tr>'+
-    rows.map(r => '<tr data-vtst="'+r.c+'" style="cursor:pointer'+(r.c === picked ? ';outline:2px solid var(--accent)' : '')+'" title="open '+C.name(r.c)+' in the VTrac card below">'+
-      '<td><b>'+C.name(r.c)+'</b></td><td>'+(r.rank <= 3 ? '<span class="rpk rp3">#'+r.rank+' due</span>' : '#'+r.rank)+'</td><td>'+r.out+(r.gap && r.out > r.gap ? ' <small>(past its gap)</small>' : '')+'</td><td>'+(r.gap ? 'every ~'+r.gap : 'never came')+'</td>'+
-      '<td>'+(r.seen ? r.seen.n+' '+dd(r.seen.d)+' '+slotName(r.c, r.seen) : '&ndash;')+'</td><td>'+r.m30+'</td><td>'+(r.lastCode ? r.lastCode.n+' '+dd(r.lastCode.d) : '&ndash;')+'</td></tr>').join('')+'</table></div>';
-  h += '<div style="margin-top:6px;opacity:.8">Click a state to open it in the VTrac card below. VTrac&rsquo;s own test: a state&rsquo;s 3 longest-out patterns ran '+(N === 3 ? '1.07&times; chance (Pick 3)' : N === 4 ? '1.05&times; chance, not proven (Pick 4)' : '1.02&times; chance (Pick 5)')+'. &ldquo;Out&rdquo; and &ldquo;past its gap&rdquo; don&rsquo;t make a pattern due: every draw has the same odds.</div></div>';
+  const L = v => 'v' + v, nums = boxes.map(b => (b === srt(raw) ? '<b style="text-decoration:underline">'+b+'</b>' : b)).join(' ');
+  const byOut = rows.slice().sort((a, b) => b.out - a.out || C.name(a.c).localeCompare(C.name(b.c)));
+  let h = '<div class="note" style="margin:0 0 6px"><b>'+raw+'</b> is in VTrac <b>'+L(v)+'</b> (any order) &mdash; '+boxes.length+' numbers in the set, about 1 in '+Math.round(P / pw).toLocaleString()+' draws lands in it. '+
+    '<button type="button" class="ghost" data-copy="'+boxes.join(' ')+'" style="padding:2px 8px;font-size:12px">Copy the '+boxes.length+' numbers</button> '+
+    '<button type="button" class="ghost" data-copy="'+straights(code).join(' ')+'" style="padding:2px 8px;font-size:12px" title="straight code '+L(code)+': '+straights(code).join(' ')+'">Copy the '+Math.pow(2, N)+' straights of '+L(code)+'</button></div>';
+  h += '<div class="tscroll"><table class="tbl"><tr><th>State</th><th>VTrac</th><th>Out</th><th>Usual wait</th><th>Its numbers (any order)</th></tr>'+
+    byOut.map(r => '<tr data-vtst="'+r.c+'" style="cursor:pointer'+(r.c === picked ? ';background:rgba(11,110,121,.10)' : '')+'" title="last came '+(r.seen ? r.seen.n+' '+dd(r.seen.d) : 'never')+' &middot; click to open '+C.name(r.c)+' in the VTrac card">'+
+      '<td class="stname">'+C.name(r.c)+'</td><td><b>'+L(v)+'</b>'+(r.rank <= 3 ? ' <span class="rpk rp3" title="one of this state&rsquo;s 3 longest-out VTracs">due #'+r.rank+'</span>' : '')+'</td><td>'+r.out+' draws</td><td>~'+(r.gap || '&mdash;')+'</td><td>'+nums+'</td></tr>').join('')+'</table></div>';
+  h += '<div class="note" style="margin-top:6px">Longest out first. <b>'+due.length+'</b> state'+(due.length === 1 ? ' has' : 's have')+' it in their 3 longest-out VTracs (marked due). Last 21 days, all states: '+h21.length+' draws in this VTrac (chance about '+(n21 * pw / P).toFixed(1)+'). Hover a row for when it last came; click it to open that state below. Being out a long time does not change the odds.</div>';
   out.innerHTML = h;
   out.querySelectorAll('[data-vtst]').forEach(tr => tr.onclick = () => go(tr.dataset.vtst, code));
 }
