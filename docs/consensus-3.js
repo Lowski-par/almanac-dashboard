@@ -66,6 +66,9 @@ function render(){
   const WIN = wk.length >= 7 ? 'within 7 days' : 'since (through '+LIVE.slice(5).replace('-','/')+')', NOT = wk.length >= 7 ? 'did not come in 7 days' : 'not yet';
   const slotOf = (c, x) => { try{ if(window.aoDayDraws){ const o = window.aoDayDraws(c, x.d).find(o => o.x === x || (o.x.n === x.n && o.x.s === x.s)); if(o) return {Morning:'morn', Midday:'mid', Evening:'eve', Night:'night'}[o.name]; } }catch(e){} return x.s === 'm' ? 'mid' : 'eve'; };
   if(past) drawsOn(wk).sort((a, b) => a.x.d < b.x.d ? -1 : a.x.d > b.x.d ? 1 : (a.x.s === b.x.s ? 0 : a.x.s === 'm' ? -1 : 1)).forEach(({c, x}) => { const k = srt(x.n); (AFT[k] = AFT[k] || []).push({c, x, here:c === stS, day:x.d === D, txt:(c === stS ? '' : C.name(c)+' ')+x.n+' '+x.d.slice(5).replace('-','/')+' '+slotOf(c, x)}); });
+  /* live board: when each number last came in any state, last 21 days (Marcus Dec 8: "if a number came i want a line on it stating it came") */
+  const REC = {}; if(!past) drawsOn([...Array(20)].map((_, k) => isoAdd(D, -(k+1)))).forEach(({c, x}) => { const k = srt(x.n); (REC[k] = REC[k] || []).push({c, x, here:c === stS, txt:C.name(c)+' '+x.n+' '+x.d.slice(5).replace('-','/')+' '+slotOf(c, x)}); });
+  Object.values(REC).forEach(L => L.sort((a, b) => a.x.d > b.x.d ? -1 : a.x.d < b.x.d ? 1 : 0));
   const rows = boardRows(T, st, min), byCount = {};
   if(T.regions) rows.forEach(r => { const n = r.regs.length; byCount[n] = (byCount[n]||0) + 1; });
   else T.rows.forEach(r => { const n = Math.min(r.ks.length, 5); byCount[n] = (byCount[n]||0) + 1; });
@@ -92,7 +95,7 @@ function render(){
     return '<button type="button" class="conspick'+(cm || aH.length ? ' came' : aE.length ? ' cameel' : '')+lvl+'" data-n="'+(r.straight || r.b)+'" data-b="'+r.b+'" title="'+ttl+'">'+
       '<span class="consn">'+(r.straight || r.b)+'</span><span class="consc">'+(T.regions ? r.regs.length+' region'+(r.regs.length > 1 ? 's' : '')+' &middot; up to '+r.topK+' systems' : r.ks.length+' systems')+'</span>'+
       (T.regions ? '<span class="consks">'+r.regs.map(g => '<i class="csb csr">'+g+'</i>').join('')+'</span>' : '')+'<span class="consks">'+r.ks.map(k => '<i class="csb'+((C.weak||[]).includes(k) ? ' csw' : '')+'">'+k+'</i>').join('')+'</span>'+
-      '<span class="consst">#'+(i+1)+(cm ? ' &middot; <b>came today: '+cm.slice(0,2).join(', ')+'</b>' : '')+pastTxt+'</span></button>'; }).join('')+'</div>'+
+      '<span class="consst">#'+(i+1)+(cm ? ' &middot; <b>came today: '+cm.slice(0,2).join(', ')+'</b>' : '')+pastTxt+'</span>'+(past ? '' : recLine(REC[r.b]))+'</button>'; }).join('')+'</div>'+
     (rows.length > top ? '<div class="note">'+(rows.length - top)+' more on '+min+'+ systems (raise Show).</div>' : '');
   h += '<div style="margin-top:10px"><button type="button" class="ghost" id="consBtn">Check how consensus did the last 14 days</button></div>';
   h += '<div class="note" style="margin-top:8px">Highest consensus first; lean hardest on the numbers most systems agree on. '+((C.weak||[]).length ? 'Lighter letters ('+C.weak.join(', ')+') name a big list, so on a tie the numbers that don&rsquo;t lean on them rank first. ' : '')+'This only narrows the list &mdash; it does not change the odds. In earlier tests, 2-system numbers hit at about chance and 3+ ran slightly ahead (small samples).</div>';
@@ -101,6 +104,9 @@ function render(){
   $g('consBtn').onclick = () => check(st);
   repeat(st, D, min, rows.slice(0, top), LIVE);
 }
+function recLine(L){ if(!L || !L.length) return '<span class="consst" style="display:block;opacity:.7">not in any state the last 21 days</span>';
+  const h = L.find(a => a.here), f = L[0];
+  return '<span class="consst" style="display:block">'+(f.here ? '<b class="cpH">' : '<span class="cpE">')+'came '+f.txt+(f.here ? '</b>' : '</span>')+(h && h !== f ? ' &middot; <b class="cpH">'+h.txt+'</b>' : '')+(L.length > 1 ? ' &middot; '+L.length+'&times; in 21 days' : '')+'</span>'; }
 /* Called again: how many of the last 2/3/7/14/21 days each number on today's board was on this same board */
 let REP = {key:null, sets:null};
 const RW = [2, 3, 7, 14, 21], rcls = k => k >= 4 ? 'rp4' : k === 3 ? 'rp3' : k === 2 ? 'rp2' : '';
