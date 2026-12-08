@@ -43,9 +43,11 @@ function mount(){
     '<label>Show <select id="consTop"><option>20</option><option selected>40</option><option>100</option></select></label>'+
     '<label>Date <input type="date" id="consDay" style="width:auto"></label>'+
     '<button type="button" class="ghost" id="consPrev">&larr; Day</button><button type="button" class="ghost" id="consNext">Day &rarr;</button><button type="button" class="ghost" id="consLive">Today</button>'+
-    '</div><div id="consOut"><div class="empty note">Loading&hellip;</div></div><div id="consRep"></div><div id="consCheck"></div>';
+    '</div><div class="controls" style="margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label><b>Look up a number</b> <input id="consLkIn" inputmode="numeric" maxlength="'+N+'" placeholder="'+'0123456789'.slice(0, N)+'" style="width:'+(N+3)+'ch;font-family:var(--mono, monospace);letter-spacing:.08em"></label><button type="button" class="ghost" id="consLkBtn">Look up</button><span class="note" style="margin:0">any order &middot; uses the board settings above</span></div><div id="consLkOut"></div>'+
+    '<div id="consOut"><div class="empty note">Loading&hellip;</div></div><div id="consRep"></div><div id="consCheck"></div>';
   ['consState','consMin','consTop','consDay'].forEach(id => $g(id).onchange = render);
   const mv = k => { const t = playDay(), cur = $g('consDay').value || t; let d = isoAdd(cur, k); if(d >= t) d = ''; $g('consDay').value = d; render(); };
+  $g('consLkBtn').onclick = lookup; $g('consLkIn').onkeydown = e => { if(e.key === 'Enter') lookup(); };
   $g('consPrev').onclick = () => mv(-1); $g('consNext').onclick = () => mv(1); $g('consLive').onclick = () => { $g('consDay').value = ''; render(); };
   return true;
 }
@@ -103,10 +105,60 @@ function render(){
   out.querySelectorAll('[data-n]').forEach(el => el.onclick = () => { try{ C.look(el.dataset.n); }catch(e){} });
   $g('consBtn').onclick = () => check(st);
   repeat(st, D, min, rows.slice(0, top), LIVE);
+  if($g('consLkIn') && $g('consLkIn').value.replace(/\D/g,'').length === N) lookup();
 }
 function recLine(L){ if(!L || !L.length) return '<span class="consst" style="display:block;opacity:.7">not in any state the last 21 days</span>';
   const h = L.find(a => a.here), f = L[0];
   return '<span class="consst" style="display:block">'+(f.here ? '<b class="cpH">' : '<span class="cpE">')+'came '+f.txt+(f.here ? '</b>' : '</span>')+(h && h !== f ? ' &middot; <b class="cpH">'+h.txt+'</b>' : '')+(L.length > 1 ? ' &middot; '+L.length+'&times; in 21 days' : '')+'</span>'; }
+/* Look up a number (Marcus Dec 8: "a section i can type in a number and it tells me all the info i need") */
+const slotName = (c, x) => { try{ if(window.aoDayDraws){ const o = window.aoDayDraws(c, x.d).find(o => o.x === x || (o.x.n === x.n && o.x.s === x.s)); if(o) return {Morning:'morn', Midday:'mid', Evening:'eve', Night:'night'}[o.name]; } }catch(e){} return x.s === 'm' ? 'mid' : 'eve'; };
+const dd = d => d.slice(5).replace('-','/'), dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
+let LKT = 0;
+function lookup(){
+  const out = $g('consLkOut'); if(!out) return; const raw = ($g('consLkIn').value || '').replace(/\D/g, '');
+  if(raw.length !== N){ out.innerHTML = '<div class="note">Type a '+N+'-digit number.</div>'; return; }
+  const b = srt(raw), st = $g('consState').value, min = +$g('consMin').value || 2, LIVE = playDay(), pick = $g('consDay').value, past = !!pick && pick < LIVE, D = past ? pick : LIVE, stS = isState(st) ? st : '';
+  const w = ways(b), S = C.seq(), cnt = {}; for(const ch of b) cnt[ch] = (cnt[ch]||0) + 1; const mx = Math.max(...Object.values(cnt)), nd = Object.keys(cnt).length;
+  const kind = mx === N ? 'all the same digit' : mx === 1 ? 'all different digits' : mx === 2 && nd === N - 1 ? 'one double' : mx === 2 ? 'two doubles' : mx === 3 ? (nd === N - 2 ? 'a triple' : 'a triple and a double') : 'a quad';
+  let h = '<div class="note" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--panel)">';
+  h += '<div style="font-size:20px;letter-spacing:.08em;margin-bottom:4px"><b>'+raw+'</b> <span style="font-size:13px;letter-spacing:0">box '+b+' &middot; '+kind+' &middot; '+w+' way'+(w > 1 ? 's' : '')+' to come in any order</span></div>';
+  h += '<div>Odds each draw: about <b>1 in '+Math.round(P / w).toLocaleString()+'</b> any order, 1 in '+P.toLocaleString()+' exact.</div>';
+  /* the board */
+  let T, rows = []; try{ T = tally(D, st, past); rows = boardRows(T, st, 1); }catch(e){}
+  const i = rows.findIndex(r => r.b === b), r = rows[i], need = rows.filter(x => (T && T.regions ? x.regs.length : x.ks.length) >= (T && T.regions ? 1 : min));
+  h += '<div class="grh" style="margin:10px 0 4px">On the board &mdash; '+scopeName(st)+', '+dd(D)+'</div>';
+  if(!r) h += '<div>No system calls it on this board.</div>';
+  else if(T.regions){ h += '<div><b>'+r.regs.length+' region'+(r.regs.length > 1 ? 's' : '')+'</b> call it with '+min+'+ systems (rank #'+(boardRows(T, st, min).findIndex(x => x.b === b) + 1 || '&ndash;')+'): '+Object.keys(r.byReg).map(g => '<i class="csb csr">'+g+'</i> '+r.byReg[g].join(' ')).join(' &middot; ')+'</div>'; }
+  else { const ok = r.ks.length >= min, rk = ok ? need.findIndex(x => x.b === b) + 1 : 0;
+    h += '<div><b>'+r.ks.length+' system'+(r.ks.length > 1 ? 's' : '')+'</b> call it'+(ok ? ' &middot; rank <b>#'+rk+'</b> of '+need.length : ' (below the '+min+' needed to show on the board)')+':</div><div style="margin-top:2px">'+r.ks.map(k => '<i class="csb">'+k+'</i> '+((T.sys.find(x => x.k === k) || {}).name || k)).join('<br>')+'</div>'; }
+  if(!T || !T.regions){ const RG = REGS(); if(RG.length){ const rr = []; for(const rg of RG){ try{ const R2 = tally(D, rg.k, past).rows.find(x => x.b === b); if(R2) rr.push('<i class="csb csr">'+rg.short+'</i> '+R2.ks.join(' ')); }catch(e){} }
+    h += '<div style="margin-top:4px">Regions: '+(rr.length ? rr.join(' &middot; ') : 'no region calls it')+'</div>'; } }
+  h += '<div id="consLkDays" style="margin-top:4px">Days on this board: counting&hellip;</div>';
+  /* history */
+  const hits = []; let first = ''; for(const c in S) for(const x of S[c]){ if(!first || x.d < first) first = x.d; if(srt(x.n) === b) hits.push({c, x}); }
+  hits.sort((a, c) => a.x.d > c.x.d ? -1 : a.x.d < c.x.d ? 1 : 0);
+  const exp = days => { let n = 0; for(const c in S) for(const x of S[c]) if(x.d > isoAdd(LIVE, -days) && x.d <= LIVE) n++; return n * w / P; };
+  const inWin = days => hits.filter(a => a.x.d > isoAdd(LIVE, -days)).length;
+  const txt = a => (a.c === stS ? '<b class="cpH">' : '<span class="cpE">')+C.name(a.c)+' '+a.x.n+' '+dd(a.x.d)+' '+slotName(a.c, a.x)+(a.c === stS ? '</b>' : '</span>');
+  h += '<div class="grh" style="margin:10px 0 4px">When it came (every state, any order)</div>';
+  if(!hits.length) h += '<div>Not once since '+dd(first)+'/'+first.slice(0,4)+' (the start of the data here).</div>';
+  else { const L = hits[0], ago = dayDiff(LIVE, L.x.d);
+    h += '<div>Last came: '+txt(L)+' &mdash; <b>'+(ago === 0 ? 'today' : ago+' day'+(ago > 1 ? 's' : '')+' ago')+'</b>'+(stS ? (() => { const hs = hits.find(a => a.c === stS); return hs ? ' &middot; last in '+C.name(stS)+': '+txt(hs)+' ('+dayDiff(LIVE, hs.x.d)+' days ago)' : ' &middot; not in '+C.name(stS)+' since the data starts ('+dd(first)+'/'+first.slice(0,4)+')'; })() : '')+'</div>';
+    const r21 = hits.filter(a => a.x.d > isoAdd(LIVE, -21));
+    h += '<div>Last 21 days: '+(r21.length ? r21.map(txt).join(', ') : 'none')+'</div>'; }
+  h += '<div style="margin-top:2px">Times it came vs chance: '+[21, 90, 365].map(d => 'last '+d+' days <b>'+inWin(d)+'</b> (chance '+exp(d).toFixed(1)+')').join(' &middot; ')+'.</div>';
+  h += '<div style="margin-top:8px"><button type="button" class="ghost" id="consLkFull">Open it in the full number lookup</button></div>';
+  h += '<div style="margin-top:6px;opacity:.8">Systems, regions and days on the board say how much the systems agree on it, not that it is due. Every number has the same odds each draw.</div></div>';
+  out.innerHTML = h; $g('consLkFull').onclick = () => { try{ C.look(raw); }catch(e){} };
+  /* days on the board: from the Called again count (same scope, settings and day) */
+  const tk = ++LKT, key = [st, D, min, lastCount, LIVE].join('|');
+  const fill = () => { if(tk !== LKT) return; const el = $g('consLkDays'); if(!el) return;
+    if(REP.key === key && REP.sets){ const days = []; for(let j = 0; j < 21; j++) days.push(isoAdd(D, -j)); const on = days.filter(d => REP.sets[d] && REP.sets[d].has(b));
+      el.innerHTML = 'Days on this board ('+min+'+ systems): '+RW.map(W => 'last '+W+' <span class="rpk '+rcls(days.slice(0, W).filter(d => REP.sets[d] && REP.sets[d].has(b)).length)+'">'+days.slice(0, W).filter(d => REP.sets[d] && REP.sets[d].has(b)).length+'</span>').join(' &middot; ')+(on.length ? ' &middot; on '+on.slice().reverse().map(dd).join(', ') : ''); }
+    else if(++tries < 60) setTimeout(fill, 400); else el.innerHTML = 'Days on this board: see the Called again table below.'; };
+  let tries = 0;
+  setTimeout(fill, 100);
+}
 /* Called again: how many of the last 2/3/7/14/21 days each number on today's board was on this same board */
 let REP = {key:null, sets:null};
 const RW = [2, 3, 7, 14, 21], rcls = k => k >= 4 ? 'rp4' : k === 3 ? 'rp3' : k === 2 ? 'rp2' : '';
