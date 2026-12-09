@@ -80,7 +80,7 @@ function render(){
     const ch = n => shown.reduce((a, r) => a + 1 - Math.pow(1 - ways(r.b)/P, n), 0);
     h += '<div class="conspast"><b>Looking back: the board as it stood the morning of '+D.slice(5).replace('-','/')+'</b> (built only from draws before that day, '+scopeName(st)+'). '+
       (stS ? '<b>'+hitSt.length+'</b> of these '+shown.length+' came in '+C.name(stS)+' that day'+(hitSt.length ? ' ('+hitSt.map(r => (AFT[r.b].find(a => a.here && a.day)||{}).txt).join(', ')+')' : '')+' &mdash; chance about '+ch(nSt).toFixed(1)+'; <b>'+hitSt7.length+'</b> came there '+WIN+'. ' : '')+
-      '<b>'+hitAny.length+'</b> came in some state that day (chance about '+ch(nAll).toFixed(1)+'). <span class="cpH">Red</span> = came in '+(stS ? C.name(stS) : 'the picked state')+', <span class="cpE">purple</span> = came in another state.</div>'; }
+      '<b>'+hitAny.length+'</b> came in some state that day (chance about '+ch(nAll).toFixed(1)+'). Cards that came are <b class="cpH">boxed in red</b> with a red CAME bar (state, number, date, draw); <span class="cpH">red text</span> = came in '+(stS ? C.name(stS) : 'the picked state')+', <span class="cpE">purple text</span> = another state.</div>'; }
   if(T.regions){
     h += '<div class="note" style="margin:0 0 6px">For <b>'+D.slice(5).replace('-','/')+'</b> &middot; <b>all regions combined</b>. The board was built for each region on its own (each region&rsquo;s states, every system by its own rules); a number shows here when '+min+'+ systems call it in a region, and ranks by how many regions call it. '+
       Object.keys(byCount).sort((a,b) => b-a).map(n => '<b>'+byCount[n]+'</b> in '+n+' region'+(n > 1 ? 's' : '')).join(' &middot; ')+'.</div>';
@@ -94,8 +94,9 @@ function render(){
     const pastTxt = A.length ? (aH.length ? ' &middot; <b class="cpH">came '+aH.slice(0,2).map(a => a.txt).join(', ')+'</b>' : '')+(aE.length ? ' &middot; <span class="cpE">'+(aH.length ? 'also ' : 'came ')+aE.slice(0,2).map(a => a.txt).join(', ')+(aE.length > 2 ? ' +'+(aE.length-2) : '')+'</span>' : '') : (past ? ' &middot; '+NOT : '');
     const lvl = T.regions ? (r.regs.length >= 3 ? ' c4' : r.regs.length === 2 ? ' c3' : '') : (r.ks.length >= 4 ? ' c4' : r.ks.length === 3 ? ' c3' : '');
     const ttl = T.regions ? r.regs.map(g => g+': '+r.byReg[g].join('')).join(' · ') : r.ks.map(k => (T.sys.find(s => s.k === k)||{}).name).join(', ');
+    const bar = cm ? 'CAME TODAY &mdash; '+cm.slice(0,2).join(', ') : A.length ? 'CAME &mdash; '+(aH.length ? aH : aE).slice(0,1).map(a => a.txt).join('')+(A.length > 1 ? ' +'+(A.length-1)+' more' : '') : '';
     return '<button type="button" class="conspick'+(cm || aH.length ? ' came' : aE.length ? ' cameel' : '')+lvl+'" data-n="'+(r.straight || r.b)+'" data-b="'+r.b+'" title="'+ttl+'">'+
-      '<span class="consn">'+(r.straight || r.b)+'</span><span class="consc">'+(T.regions ? r.regs.length+' region'+(r.regs.length > 1 ? 's' : '')+' &middot; up to '+r.topK+' systems' : r.ks.length+' systems')+'</span>'+
+      (bar ? '<span class="cameBar">&#10003; '+bar+'</span>' : '')+'<span class="consn">'+(r.straight || r.b)+'</span><span class="consc">'+(T.regions ? r.regs.length+' region'+(r.regs.length > 1 ? 's' : '')+' &middot; up to '+r.topK+' systems' : r.ks.length+' systems')+'</span>'+
       (T.regions ? '<span class="consks">'+r.regs.map(g => '<i class="csb csr">'+g+'</i>').join('')+'</span>' : '')+'<span class="consks">'+r.ks.map(k => '<i class="csb'+((C.weak||[]).includes(k) ? ' csw' : '')+'">'+k+'</i>').join('')+'</span>'+
       '<span class="consst">#'+(i+1)+(cm ? ' &middot; <b>came today: '+cm.slice(0,2).join(', ')+'</b>' : '')+pastTxt+'</span>'+(past ? '' : recLine(REC[r.b]))+'</button>'; }).join('')+'</div>'+
     (rows.length > top ? '<div class="note">'+(rows.length - top)+' more on '+min+'+ systems (raise Show).</div>' : '');
@@ -215,7 +216,7 @@ css.textContent = '.rpk{display:inline-block;min-width:1.6em;text-align:center;b
  '.conspick{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid rgba(0,0,0,.15);border-left:5px solid #8A8577;border-radius:6px;padding:7px 10px;background:#fff;cursor:pointer;font:inherit;color:inherit}'+
  '.conspick.c3{border-left-color:#E07B00;background:rgba(224,123,0,.06)}.conspick.c4{border-left-color:#C0392B;background:rgba(192,57,43,.08)}'+
  '.conspick.came .consn{text-decoration:line-through;text-decoration-color:#FF6B5E}.consst b{color:#B8362B}'+
- '.conspick.came{outline:2px solid #C0392B}.conspick.cameel{outline:2px solid #7A3E9D}.cpH{color:#C0392B;font-weight:700}.cpE{color:#7A3E9D;font-weight:600}'+
+ '.conspick.came,.conspick.cameel{outline:3px solid #C0392B !important;outline-offset:0;background:rgba(192,57,43,.13) !important;box-shadow:0 0 0 1px #C0392B}.conspick.came .consn,.conspick.cameel .consn{text-decoration:none !important;opacity:1 !important}.cameBar{display:block;background:#C0392B;color:#fff !important;font-weight:700;font-size:11.5px;letter-spacing:.03em;padding:2px 6px;border-radius:4px;margin:0 0 4px;text-align:left;line-height:1.35}.cpH{color:#C0392B;font-weight:700}.cpE{color:#7A3E9D;font-weight:600}'+
  '.conspast{border:2px solid #2F6FD6;border-radius:6px;padding:7px 10px;margin:0 0 8px;font-size:13px;line-height:1.5;background:rgba(47,111,214,.05)}'+
  '.consn{font-family:\'Roboto Mono\',monospace;font-size:22px;font-weight:700;letter-spacing:.12em;line-height:1.1}.consc{font-size:11px;font-weight:600}.consks{display:flex;flex-wrap:wrap;gap:2px}.consst{font-size:11px;color:var(--ink-soft,#666)}';
 document.head.appendChild(css);

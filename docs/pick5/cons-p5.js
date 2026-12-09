@@ -58,15 +58,15 @@ window.CONS_CFG = { N:5, _c:new Map(),
     Object.values(R21).forEach(L => L.sort((a, b) => a.d > b.d ? -1 : a.d < b.d ? 1 : 0));
     const wk = past ? Math.min(7, Math.round((Date.parse(LIVE) - Date.parse(D)) / 864e5)) : 0;
     let h = '<div class="grh">Best of the best &mdash; '+D.slice(5).replace('-','/')+'</div><div class="note" style="margin:0 0 6px">One list from every Pick 5 system, every region and every day: score = systems calling it (all states) + regions calling it + days on the board in the last 7. Any order (box).'+
-      (past ? ' <b style="color:#c0392b">Red</b> = came in a Pick 5 state that day or the next &middot; <b style="color:#7d3c98">purple</b> = came 2&ndash;7 days later, any state'+(wk < 7 ? ' (only '+wk+' days have passed so far)' : '')+'.' : ' Pick an earlier date to see which came within 7 days in any Pick 5 state.')+'</div><div class="consgrid">';
+      (past ? ' Cards that came within 7 days in any Pick 5 state are <b style="color:#c0392b">boxed in red</b> with a CAME bar'+(wk < 7 ? ' (only '+wk+' days have passed so far)' : '')+'.' : ' Pick an earlier date to see which came within 7 days in any Pick 5 state.')+'</div><div class="consgrid">';
     let nE = 0, nL = 0;
     L.forEach((r, i) => { const all = came[r.n] || [], early = all.filter(a => a.k <= 1), late = all.filter(a => a.k >= 2), hit = all.length ? (early.length ? early : late) : null;
       if(early.length) nE++; else if(late.length) nL++;
-      const col = early.length ? '#c0392b' : late.length ? '#7d3c98' : '';
-      h += '<div class="conspick" data-look="'+r.n+'" style="cursor:pointer'+(col ? ';outline:2px solid '+col : '')+'" title="'+(all.length ? 'came: '+all.map(a => a.t).join(', ') : 'click to look it up')+'">'+
-      '<span class="consn">'+r.n+'</span><span class="consc">#'+(i+1)+' &middot; '+r.sys+' systems &middot; '+r.regs.length+' region'+(r.regs.length === 1 ? '' : 's')+' &middot; '+r.days+'/7 days</span>'+
+      const col = all.length ? '#c0392b' : '';
+      h += '<div class="conspick'+(col ? ' came' : '')+'" data-look="'+r.n+'" style="cursor:pointer" title="'+(all.length ? 'came: '+all.map(a => a.t).join(', ') : 'click to look it up')+'">'+
+      (hit ? '<span class="cameBar">&#10003; CAME &mdash; '+hit[0].t+(early.length ? '' : ' ('+(hit[0].k)+' days later)')+'</span>' : '')+'<span class="consn">'+r.n+'</span><span class="consc">#'+(i+1)+' &middot; '+r.sys+' systems &middot; '+r.regs.length+' region'+(r.regs.length === 1 ? '' : 's')+' &middot; '+r.days+'/7 days</span>'+
       '<span class="consks">'+r.regs.map(g => '<i class="csb csr">'+g+'</i>').join('')+'</span>'+
-      (hit ? '<span class="consc" style="color:'+col+';font-weight:600">came '+hit[0].t+(all.length > 1 ? ' +'+(all.length-1)+' more' : '')+'</span>' : (past ? '<span class="consc">'+(wk >= 7 ? 'did not come in 7 days' : 'not yet')+'</span>' : (R21[r.n] ? '<span class="consc" style="color:#7d3c98;font-weight:600">came '+R21[r.n][0].t+(R21[r.n].length > 1 ? ' &middot; '+R21[r.n].length+'&times; in 21 days' : '')+'</span>' : '<span class="consc" style="opacity:.7">not in any Pick 5 state the last 21 days</span>')))+'</div>'; });
+      (hit ? '': (past ? '<span class="consc">'+(wk >= 7 ? 'did not come in 7 days' : 'not yet')+'</span>' : (R21[r.n] ? '<span class="consc" style="color:#7d3c98;font-weight:600">came '+R21[r.n][0].t+(R21[r.n].length > 1 ? ' &middot; '+R21[r.n].length+'&times; in 21 days' : '')+'</span>' : '<span class="consc" style="opacity:.7">not in any Pick 5 state the last 21 days</span>')))+'</div>'; });
     if(past){ let ch = 0; const nd = []; for(let k = 0; k <= wk; k++) nd.push(drawsOn(isoAdd(D, k)).length); const draws = nd.reduce((a, b) => a + b, 0);
       L.forEach(r => ch += 1 - Math.pow(1 - ways(r.n)/P, draws));
       h = h.replace('<div class="consgrid">', '<div class="note" style="margin:0 0 6px"><b>'+(nE + nL)+'</b> of these '+L.length+' came in a Pick 5 state within '+(wk >= 7 ? '7 days' : wk+' days so far')+' ('+nE+' that day or the next, '+nL+' later); chance alone would give about <b>'+ch.toFixed(1)+'</b>.</div><div class="consgrid">'); }
