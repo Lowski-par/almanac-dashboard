@@ -1606,8 +1606,8 @@ const N = C.N, MIR = d => (d + 5) % 10, mod = x => ((x % 10) + 10) % 10, srtN = 
 const $g = id => document.getElementById(id);
 const FILL_NAME = {ring:'ring fill, counter-clockwise', ringcw:'ring fill, clockwise', row:'row fill (5832 sheet)', rowcw:'row fill (5832 sheet), clockwise', count:'count sheet (seed on top row, Dec 11 sheet)'};
 function grid(seed, mode){
-  if(mode === true) mode = 'ringcw'; if(!FILL_NAME[mode]) mode = 'row';   /* Pick 4 default = row fill: matches Marcus's 5832 sheet (Dec 7) */
-  if(mode === 'count') return countGrid(seed);
+  if(mode === true) mode = 'ringcw'; if(!FILL_NAME[mode]) mode = 'row';
+  if(mode === 'count') return countGrid(seed);   /* Pick 4 default = row fill: matches Marcus's 5832 sheet (Dec 7) */
   return mode === 'row' ? rowGrid(seed, false) : mode === 'rowcw' ? rowGrid(seed, true) : ringGrid(seed, mode === 'ringcw');
 }
 function ringGrid(seed, cw){
@@ -1623,9 +1623,18 @@ function ringGrid(seed, cw){
    the 2nd digit (9098 -> 1,2,3) and the bottom row keeps counting (4,5); right side counts DOWN from the last digit (7,6,5);
    the middle keeps counting up from the right side's row-3 value: row-2 left, row-3 right, row-2 right, row-3 left (6,7,8,9).
    9098 -> 9098/1687/2976/3455, 4543 -> 4543/6132/7421/8900. Highlighted line = the main diagonal. Pick 4 only. */
-function countGrid(seed){
-  const d = String(seed).split('').map(Number), a = d[1], L = d[3];
-  return [d.slice(0, 4), [mod(a+1), mod(L-2), mod(L), mod(L-1)], [mod(a+2), mod(L+1), mod(L-1), mod(L-2)], [mod(a+3), mod(a+4), mod(a+5), mod(L-3)]];
+function countGrid(seed){   /* any size: top row = draw; left side counts up from the 2nd digit, then the bottom row; right side counts down
+     from the last digit; the middle counts up from the right side's next-to-last row: its diagonal first, then above it, then below it */
+  const d = String(seed).split('').map(Number), n = d.length, a = d[1], L = d[n-1], g = Array.from({length:n}, () => Array(n).fill(0));
+  g[0] = d.slice();
+  for(let r = 1; r < n; r++){ g[r][0] = mod(a + r); g[r][n-1] = mod(L - r); }
+  for(let c = 1; c < n-1; c++) g[n-1][c] = mod(a + n - 1 + c);
+  let v = mod(L - (n - 2)); const cells = [];
+  for(let i = 1; i < n-1; i++) cells.push([i,i]);
+  for(let i = 1; i < n-1; i++) for(let j = i+1; j < n-1; j++) cells.push([i,j]);
+  for(let i = 1; i < n-1; i++) for(let j = 1; j < i; j++) cells.push([i,j]);
+  for(const [i,j] of cells){ g[i][j] = v; v = mod(v + 1); }
+  return g;
 }
 function rowGrid(seed, cw){
   const s = String(seed).split('').map(Number), sg = cw ? 1 : -1, g = Array.from({length:N}, () => Array(N).fill(0));
@@ -1702,7 +1711,7 @@ function mount(){
   host.innerHTML = '<div class="controls" style="margin-top:0;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">'+
     '<label>State <select id="grState"><option value="">&mdash; type a seed or pick &mdash;</option></select></label>'+
     '<label>Seed <input id="grSeed" inputmode="numeric" maxlength="'+N+'" placeholder="'+'583 5831 58317'.split(' ')[N-3]+'" style="width:'+(50+N*10)+'px"></label>'+
-    '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option>'+(N === 4 ? '<option value="count">Count sheet (seed on top row)</option>' : '')+'</select></label>'+
+    '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option><option value="count">Count sheet (seed on top row)</option></select></label>'+
     '<label>Fill <select id="grDir"><option value="row" selected>Row fill (5832 sheet, preferred)</option><option value="rowcw">Row fill, clockwise</option><option value="ring">Ring, counter-clockwise</option><option value="ringcw">Ring, clockwise</option></select></label>'+
     '<label>Show <select id="grTop"><option value="10"'+(C.top===10?' selected':'')+'>Top 10</option><option value="15"'+(C.top===15?' selected':'')+'>Top 15</option></select></label>'+
     '</div><div id="grOut"><div class="empty note">Type a '+N+'-digit seed, or pick a state to use its latest draw.</div></div>';
@@ -1751,7 +1760,7 @@ function render(){
   let h = '<div class="note" style="margin:0 0 6px">Built from '+from+'</div>';
   const CNT = cw === 'count' && method !== 'last';
   h += '<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="grh">'+(CNT ? 'Diagonal board' : 'Base grid')+'</div>'+cellHTML(G.base)+'</div><div><div class="grh">'+(CNT ? 'Mirror board (+5)' : 'Mirror grid')+'</div>'+cellHTML(G.mir)+'</div></div>'+
-    (CNT ? '<div class="note" style="margin:4px 0">Count sheet: the draw across the top; left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. <b>Highlighted diagonals rank first.</b> Tested Dec 11 on every Pick 4 state, 180 days: every line 0.98&times; chance, highlighted diagonals 0.92&times; &mdash; same as the diagonal method (0.96&times;). Watch it here on live draws.</div>' : '');
+    (CNT ? '<div class="note" style="margin:4px 0">Count sheet: the draw across the top; left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. <b>Highlighted diagonals rank first.</b> '+(N === 4 ? 'Tested Dec 11 on every Pick 4 state, 180 days: every line 0.98&times; chance, highlighted diagonals 0.92&times; &mdash; same as the diagonal method (0.96&times;).' : 'Built from the Pick 4 sheet&rsquo;s rule on a '+N+'&times;'+N+' board.')+' Watch it here on live draws.</div>' : '');
   if(st) h += '<div class="note" style="margin:6px 0">Boosts for '+C.name(st)+' (last '+B.nDraws+' draws): <b>H</b> hot digits '+B.hot.join(' ')+' &middot; <b>O</b> overdue '+B.due.join(' ')+' &middot; <b>D</b> date digit '+B.date[0]+' / mirror '+B.date[1]+' &middot; <b>P</b> pairs '+B.pairs.map(p => p.split('').join('-')).join(' ')+'</div>';
   else h += '<div class="note" style="margin:6px 0">Pick a state to add its boosts (hot, overdue, pairs). <b>D</b> = today&rsquo;s date digit '+B.date[0]+' or its mirror '+B.date[1]+'.</div>';
   h += '<div class="grh">Ranked Top '+top+'</div><div class="grgrid">'+G.ranked.slice(0, top).map(card).join('')+'</div>';

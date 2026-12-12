@@ -4688,9 +4688,10 @@ function dspHotHTML(iso){
 const C = window.GRID_CFG; if(!C) return;
 const N = C.N, MIR = d => (d + 5) % 10, mod = x => ((x % 10) + 10) % 10, srtN = n => n.split('').sort().join('');
 const $g = id => document.getElementById(id);
-const FILL_NAME = {ring:'ring fill, counter-clockwise', ringcw:'ring fill, clockwise', row:'row fill (5832 sheet)', rowcw:'row fill (5832 sheet), clockwise'};
+const FILL_NAME = {ring:'ring fill, counter-clockwise', ringcw:'ring fill, clockwise', row:'row fill (5832 sheet)', rowcw:'row fill (5832 sheet), clockwise', count:'count sheet (seed on top row, Dec 11 sheet)'};
 function grid(seed, mode){
   if(mode === true) mode = 'ringcw'; if(!FILL_NAME[mode]) mode = 'ring';
+  if(mode === 'count') return countGrid(seed);
   return mode === 'row' ? rowGrid(seed, false) : mode === 'rowcw' ? rowGrid(seed, true) : ringGrid(seed, mode === 'ringcw');
 }
 function ringGrid(seed, cw){
@@ -4700,6 +4701,20 @@ function ringGrid(seed, cw){
     if(!cw){ for(let r = hi-1; r >= lo; r--) path.push([r,hi]); for(let c = hi-1; c >= lo; c--) path.push([lo,c]); for(let r = lo+1; r <= hi; r++) path.push([r,lo]); for(let c = lo+1; c < hi; c++) path.push([hi,c]); }
     else { for(let c = hi-1; c >= lo; c--) path.push([hi,c]); for(let r = hi-1; r >= lo; r--) path.push([r,lo]); for(let c = lo+1; c <= hi; c++) path.push([lo,c]); for(let r = lo+1; r < hi; r++) path.push([r,hi]); }
     for(const [r,c] of path){ if(r === c) continue; v = (v + 1) % 10; g[r][c] = v; } }
+  return g;
+}
+/* Count sheet (Marcus, Dec 11 2026): 9098 -> 9098/1687/2976/3455, 4543 -> 4543/6132/7421/8900 (Pick 4 sheet); same rule for Pick 3 / Pick 5. */
+function countGrid(seed){   /* any size: top row = draw; left side counts up from the 2nd digit, then the bottom row; right side counts down
+     from the last digit; the middle counts up from the right side's next-to-last row: its diagonal first, then above it, then below it */
+  const d = String(seed).split('').map(Number), n = d.length, a = d[1], L = d[n-1], g = Array.from({length:n}, () => Array(n).fill(0));
+  g[0] = d.slice();
+  for(let r = 1; r < n; r++){ g[r][0] = mod(a + r); g[r][n-1] = mod(L - r); }
+  for(let c = 1; c < n-1; c++) g[n-1][c] = mod(a + n - 1 + c);
+  let v = mod(L - (n - 2)); const cells = [];
+  for(let i = 1; i < n-1; i++) cells.push([i,i]);
+  for(let i = 1; i < n-1; i++) for(let j = i+1; j < n-1; j++) cells.push([i,j]);
+  for(let i = 1; i < n-1; i++) for(let j = 1; j < i; j++) cells.push([i,j]);
+  for(const [i,j] of cells){ g[i][j] = v; v = mod(v + 1); }
   return g;
 }
 function rowGrid(seed, cw){
@@ -4748,13 +4763,13 @@ function boostOf(n, B, useState){
   if(useState){ const p = B.pairs.filter(k => ds.has(+k[0]) && ds.has(+k[1])).length; if(p) tags.push(['P', p]); }
   return {tags, score: tags.reduce((a,t) => a + t[1], 0)};
 }
-function build(baseGrid, B, useState){
+function build(baseGrid, B, useState, hl){   /* hl = count sheet: its highlighted main diagonals rank first */
   const mir = baseGrid.map(r => r.map(MIR)), BL = lines(baseGrid, 'Base'), ML = lines(mir, 'Mirror');
   const mBox = new Set(ML.map(x => srtN(x.n))), bBox = new Set(BL.map(x => srtN(x.n)));
   const U = new Map();   // unique straight -> entry
   for(const x of ML.concat(BL)){
     let e = U.get(x.n); if(!e){ e = {n:x.n, from:[], mirror:false, base:false, mdiag:false}; U.set(x.n, e); }
-    e.from.push(x.tag+' '+x.line); if(x.tag === 'Mirror'){ e.mirror = true; if(x.diag) e.mdiag = true; } else e.base = true;
+    e.from.push(x.tag+' '+x.line); if(hl && x.line === 'main diagonal') e.mdiag = true; if(x.tag === 'Mirror'){ e.mirror = true; if(x.diag && !hl) e.mdiag = true; } else e.base = true;
   }
   const order = [...U.keys()];
   for(const e of U.values()){
@@ -4777,7 +4792,7 @@ function mount(){
   host.innerHTML = '<div class="controls" style="margin-top:0;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">'+
     '<label>State <select id="grState"><option value="">&mdash; type a seed or pick &mdash;</option></select></label>'+
     '<label>Seed <input id="grSeed" inputmode="numeric" maxlength="'+N+'" placeholder="'+'583 5831 58317'.split(' ')[N-3]+'" style="width:'+(50+N*10)+'px"></label>'+
-    '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option></select></label>'+
+    '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option><option value="count">Count sheet (seed on top row)</option></select></label>'+
     '<label>Fill <select id="grDir"><option value="ring" selected>Ring, counter-clockwise (preferred)</option><option value="ringcw">Ring, clockwise</option><option value="row">Row fill (5832 sheet)</option><option value="rowcw">Row fill, clockwise</option></select></label>'+
     '<label>Show <select id="grTop"><option value="10"'+(C.top===10?' selected':'')+'>Top 10</option><option value="15"'+(C.top===15?' selected':'')+'>Top 15</option></select></label>'+
     '</div><div id="grOut"><div class="empty note">Type a '+N+'-digit seed, or pick a state to use its latest draw.</div></div>';
@@ -4794,7 +4809,8 @@ function fillStates(){
 }
 function render(){
   if(!mount()) return; fillStates();
-  const out = $g('grOut'), st = $g('grState').value, method = $g('grMethod').value, cw = $g('grDir').value, top = +$g('grTop').value;
+  const out = $g('grOut'), st = $g('grState').value, method = $g('grMethod').value, cw = method === 'count' ? 'count' : $g('grDir').value, top = +$g('grTop').value;
+  $g('grDir').disabled = method === 'count' || method === 'last';
   const typed = $g('grSeed').value.trim(), seq = st ? seqOf(st) : [], last = seq[seq.length-1];
   const tag = x => C.name(st)+' '+x.d.slice(5)+' '+(x.s==='m'?'mid':x.s==='e'?'eve':x.s||'');
   let G, from, since = null, base;
@@ -4810,7 +4826,7 @@ function render(){
     from = 'seed <b>'+seed+'</b>'+(typed.length === N ? ' (typed)' : ' &mdash; '+tag(last)+' (latest draw)')+' &middot; '+(FILL_NAME[cw] || FILL_NAME.ring);
     if(typed.length !== N) since = last;
   }
-  G = build(base, B, !!st);
+  G = build(base, B, !!st, cw === 'count' && method !== 'last');
   /* came since the seed draw, same state (box) */
   const came = {}, cameEl = {};
   if(since){ const after = x => x.d > since.d || (x.d === since.d && x.s === 'e' && since.s === 'm');
@@ -4821,9 +4837,11 @@ function render(){
   const card = (e, i) => { const cs = came[srtN(e.n)], ce = cameEl[srtN(e.n)];
     return '<button type="button" class="grpick'+(cs?' came':'')+'" style="border-left-color:'+TIERCOL[e.tier]+'" data-n="'+e.n+'" title="'+e.from.join(' · ')+'">'+
       '<span class="grn">'+e.n+'</span><span class="grtags"><i class="grb" style="background:'+(e.mirror?'#1D6B3F':'#8A8577')+'">'+(e.mirror?'MIRROR':'BASE')+'</i>'+tagsHTML(e)+'</span>'+
-      '<span class="grst">#'+(i+1)+' '+TIERNAME[e.tier]+' &middot; '+e.from.join(', ')+(cs ? ' &middot; <b>came here: '+cs.slice(0,2).join(', ')+'</b>' : since ? ' &middot; not here yet' : '')+(ce ? ' &middot; <span class="grel">came elsewhere ('+ce.length+'): '+ce.slice(-2).join(', ')+'</span>' : since ? ' &middot; not elsewhere yet' : '')+'</span></button>'; };
+      '<span class="grst">#'+(i+1)+' '+(e.tier === 1 && $g('grMethod').value === 'count' ? 'Highlighted diagonal' : TIERNAME[e.tier])+' &middot; '+e.from.join(', ')+(cs ? ' &middot; <b>came here: '+cs.slice(0,2).join(', ')+'</b>' : since ? ' &middot; not here yet' : '')+(ce ? ' &middot; <span class="grel">came elsewhere ('+ce.length+'): '+ce.slice(-2).join(', ')+'</span>' : since ? ' &middot; not elsewhere yet' : '')+'</span></button>'; };
   let h = '<div class="note" style="margin:0 0 6px">Built from '+from+'</div>';
-  h += '<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="grh">Base grid</div>'+cellHTML(G.base)+'</div><div><div class="grh">Mirror grid</div>'+cellHTML(G.mir)+'</div></div>';
+  const CNT = cw === 'count' && method !== 'last';
+  h += '<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="grh">'+(CNT ? 'Diagonal board' : 'Base grid')+'</div>'+cellHTML(G.base)+'</div><div><div class="grh">'+(CNT ? 'Mirror board (+5)' : 'Mirror grid')+'</div>'+cellHTML(G.mir)+'</div></div>'+
+    (CNT ? '<div class="note" style="margin:4px 0">Count sheet: the draw across the top; left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. <b>Highlighted diagonals rank first.</b> '+(N === 4 ? 'Tested Dec 11 on every Pick 4 state, 180 days: every line 0.98&times; chance, highlighted diagonals 0.92&times; &mdash; same as the diagonal method (0.96&times;).' : 'Built from the Pick 4 sheet&rsquo;s rule on a '+N+'&times;'+N+' board.')+' Watch it here on live draws.</div>' : '');
   if(st) h += '<div class="note" style="margin:6px 0">Boosts for '+C.name(st)+' (last '+B.nDraws+' draws): <b>H</b> hot digits '+B.hot.join(' ')+' &middot; <b>O</b> overdue '+B.due.join(' ')+' &middot; <b>D</b> date digit '+B.date[0]+' / mirror '+B.date[1]+' &middot; <b>P</b> pairs '+B.pairs.map(p => p.split('').join('-')).join(' ')+'</div>';
   else h += '<div class="note" style="margin:6px 0">Pick a state to add its boosts (hot, overdue, pairs). <b>D</b> = today&rsquo;s date digit '+B.date[0]+' or its mirror '+B.date[1]+'.</div>';
   h += '<div class="grh">Ranked Top '+top+'</div><div class="grgrid">'+G.ranked.slice(0, top).map(card).join('')+'</div>';
@@ -4863,13 +4881,13 @@ function loNote(b, st, TOP){
 /* This week on the grid (Marcus, Nov 27): every seed of the last 7 days, which picks came (here or elsewhere), which are still out.
    S = fits today's last digit sum pairs; still-out S picks are the ones to look for today. */
 function weekHTML(st){
-  const q = seqOf(st), S = C.seq(), top = +($g('grTop')||{}).value || C.top, fill = ($g('grDir')||{}).value, PD = playDay();
+  const q = seqOf(st), S = C.seq(), top = +($g('grTop')||{}).value || C.top, fill = ($g('grMethod')||{}).value === 'count' ? 'count' : ($g('grDir')||{}).value, PD = playDay();
   const d = +PD.slice(8,10) % 10, m = MIR(d), pr = (''+d+d)+' '+(''+d+m)+' '+(''+m+m);
   const rows = [], look = new Map(); let lastSeed = null, hits = 0, n = 0;
   for(let age = 1; age <= 7; age++){
     const G = isoAddG(PD, -age); let idx = -1; for(let i = q.length-1; i >= 0; i--) if(q[i].d < G){ idx = i; break; } if(idx < 0) continue;
     const seed = q[idx]; if(lastSeed === seed) continue; lastSeed = seed;
-    const R = build(grid(seed.n, fill), boosts(st, idx, G), true).ranked.slice(0, top);
+    const R = build(grid(seed.n, fill), boosts(st, idx, G), true, fill === 'count').ranked.slice(0, top);
     const after = x => x.d > seed.d || (x.d === seed.d && false);
     const cells = R.map(e => { const b = srtN(e.n); let here = null, el = null;
       for(const x of q) if(after(x) && srtN(x.n) === b){ here = x; break; }
@@ -4938,7 +4956,7 @@ css.textContent = '.grh{font-family:Oswald,sans-serif;text-transform:uppercase;l
  '.grel{color:#7A3E9D;font-weight:600}.grchip.el{color:#7A3E9D;border-color:#7A3E9D}.grpick .grst .grel{color:#7A3E9D}'+
  '.grchip.m{border-color:#1D6B3F;background:rgba(29,107,63,.08)}.grchip.came{text-decoration:line-through;color:#B8362B}.grchip small{font-size:9px;margin-left:3px;opacity:.7}';
 document.head.appendChild(css);
-window.renderGridN = render; window.gridLoNote = loNote; window.gridBuild = (seed, cw, st) => build(grid(seed, cw), boosts(st||''), !!st);
+window.renderGridN = render; window.gridLoNote = loNote; window.gridBuild = (seed, cw, st) => build(grid(seed, cw), boosts(st||''), !!st, cw === 'count');
 setInterval(() => { try{ const S = C.seq(), n = Object.values(S).reduce((a,b) => a + (b||[]).length, 0); if(n !== lastCount){ lastCount = n; render(); } }catch(e){} }, 2000);
 try{ render(); }catch(e){}
 })();

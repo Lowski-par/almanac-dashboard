@@ -22,6 +22,22 @@ function g5Spiral(seed, cw){
   }
   return G;
 }
+/* Count sheet (Marcus, Dec 11 2026; his Pick 4 sheet, same rule on a 5x5 board): the draw across the top row; the left side counts
+   up from the 2nd digit, then along the bottom; the right side counts down from the last digit; the middle counts up from the right
+   side's row-4 value: its diagonal first, then above it, then below it. 55453 -> 55453/60342/76151/87820/90129. The main diagonal is
+   the highlighted line and ranks first. */
+function g5Count(seed){
+  const d = String(seed).split('').map(Number), m = x => ((x % 10) + 10) % 10, a = d[1], L = d[4], G = [...Array(5)].map(() => Array(5).fill(0));
+  G[0] = d.slice();
+  for(let r = 1; r < 5; r++){ G[r][0] = m(a + r); G[r][4] = m(L - r); }
+  for(let c = 1; c < 4; c++) G[4][c] = m(a + 4 + c);
+  let v = m(L - 3); const cells = [];
+  for(let i = 1; i < 4; i++) cells.push([i, i]);
+  for(let i = 1; i < 4; i++) for(let j = i + 1; j < 4; j++) cells.push([i, j]);
+  for(let i = 1; i < 4; i++) for(let j = 1; j < i; j++) cells.push([i, j]);
+  for(const [i, j] of cells){ G[i][j] = v; v = m(v + 1); }
+  return G;
+}
 const g5Rows = draws => draws.map(n => n.split('').map(Number));
 const g5Map = (G, f) => G.map(r => r.map(f));
 function g5Lines(G){
@@ -33,7 +49,7 @@ function g5Lines(G){
   return out;
 }
 function g5Grids(method, seed, last5){
-  const base = method === 'A' ? g5Rows(last5) : g5Spiral(seed, method === 'Bcw');
+  const base = method === 'A' ? g5Rows(last5) : method === 'C' ? g5Count(seed) : g5Spiral(seed, method === 'Bcw');
   return {Base:base, Mirror:g5Map(base, g5Mir)};
 }
 function g5Rundown(seed, key){ const out = [seed]; let cur = seed; for(let k = 1; k <= 9; k++){ cur = addInc(cur, key, 1); out.push(cur); } return out; }
@@ -55,13 +71,13 @@ function g5Stats(sq, idx, playDay){
   return {hot, hotRoot, over, pairs, L, M};
 }
 const G5_TIER = ['Mirror diagonal', 'On both grids', 'Mirror line', 'Base only'];
-function g5Rank(G, S, ownBox){
+function g5Rank(G, S, ownBox, hl){   /* hl = count sheet: the two main diagonals (highlighted) rank first */
   const by = new Map();                      // box -> candidate
   for(const [gname, grid] of Object.entries(G)) for(const [lab, n] of g5Lines(grid)){
     const k = srt(n); if(k === ownBox) continue;
     let e = by.get(k); if(!e){ e = {k, n, grids:new Set(), lines:[], mdiag:false}; by.set(k, e); }
     if(gname === 'Mirror' && !e.grids.has('Mirror')) e.n = n;             // show the mirror reading
-    if(gname === 'Mirror' && /diagonal/.test(lab)){ e.mdiag = true; e.n = n; }
+    if(hl ? lab === 'diagonal' : (gname === 'Mirror' && /diagonal/.test(lab))){ e.mdiag = true; if(gname === 'Mirror' || !e.grids.has('Mirror')) e.n = n; }
     e.grids.add(gname); e.lines.push(gname + ' ' + lab);
   }
   for(const e of by.values()){
@@ -96,20 +112,20 @@ function renderG5(){
   const typed = ($('g5Seed').value || '').replace(/\D/g, ''), seed = typed.length === 5 ? typed : sq[idx].n;
   const last5 = sq.slice(Math.max(0, idx - 4)).map(x => x.n).reverse();
   if(method === 'A' && last5.length < 5){ $('g5Out').innerHTML = '<div class="empty">This state needs 5 draws for Method A.</div>'; return; }
-  const S = g5Stats(sq, idx, asOf), G = g5Grids(method, seed, last5), ranked = g5Rank(G, S, method === 'A' ? null : srt(seed));
+  const S = g5Stats(sq, idx, asOf), G = g5Grids(method, seed, last5), ranked = g5Rank(G, S, method === 'A' ? null : srt(seed), method === 'C');
   const src = typed.length === 5 ? null : {...sq[idx], c};
-  let h = `<div class="play"><b>${method === 'A' ? last5[0] : seed}</b><small>${method === 'A' ? `${esc(nm(c))}'s last 5 draws as rows, newest on top (${last5.join(' · ')}).` : (src ? `${esc(nm(c))} ${esc(slotName(c, src.s))} ${fmtD(src.d)} on the diagonal` : 'Your seed on the diagonal') + `, every ring counted +1 ${method === 'Bcw' ? 'clockwise' : 'counter-clockwise'} from its bottom-right corner.`} ${esc(nm(c))} right now: hot digits ${S.hot.join(' ')}, gone longest by position ${S.over.join(' ')}, strong pairs ${S.pairs.map(p => p + 'xxx').join(' ')}. Date digit ${S.L}, mirror ${S.M}.</small></div>`;
+  let h = `<div class="play"><b>${method === 'A' ? last5[0] : seed}</b><small>${method === 'A' ? `${esc(nm(c))}'s last 5 draws as rows, newest on top (${last5.join(' · ')}).` : method === 'C' ? (src ? `${esc(nm(c))} ${esc(slotName(c, src.s))} ${fmtD(src.d)} across the top row` : 'Your seed across the top row') + ': count sheet — left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. The highlighted diagonals rank first.' : (src ? `${esc(nm(c))} ${esc(slotName(c, src.s))} ${fmtD(src.d)} on the diagonal` : 'Your seed on the diagonal') + `, every ring counted +1 ${method === 'Bcw' ? 'clockwise' : 'counter-clockwise'} from its bottom-right corner.`} ${esc(nm(c))} right now: hot digits ${S.hot.join(' ')}, gone longest by position ${S.over.join(' ')}, strong pairs ${S.pairs.map(p => p + 'xxx').join(' ')}. Date digit ${S.L}, mirror ${S.M}.</small></div>`;
   // rundown
   const rd = g5Rundown(seed, key);
   h += `<div class="sub-h">Classic rundown · ${esc(G5_KEYS[key] || key)}</div><div class="chips">` + rd.map((n, i) => `<span class="chip${i ? '' : ' hot'}" data-look="${n}">${n}</span>`).join('') + '</div>';
   // grids
-  h += '<div class="g5wrap">' + Object.entries(G).map(([nmG, g]) => g5GridHTML(nmG, g, S, method !== 'A')).join('') + '</div>';
-  h += '<div class="legend"><span><i style="background:var(--navy)"></i>seed on the diagonal</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span><span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span></div>';
+  h += '<div class="g5wrap">' + Object.entries(G).map(([nmG, g]) => g5GridHTML(method === 'C' ? (nmG === 'Base' ? 'Diagonal board &middot; base' : 'Mirror board (+5) &middot; mirror') : nmG, g, S, method !== 'A')).join('') + '</div>';
+  h += '<div class="legend"><span><i style="background:var(--navy)"></i>'+(method === 'C' ? 'highlighted diagonal (ranks first)' : 'seed on the diagonal')+'</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span><span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span></div>';
   // ranked
   const TOPN = +($('g5Top').value || 10), top = ranked.slice(0, TOPN);
   h += `<div class="sub-h">Strongest candidates in ${esc(nm(c))}</div><div class="tw"><table class="t" style="font-size:13px"><thead><tr><th>#</th><th>Number</th><th>Tier</th><th>Boost</th><th>Why</th><th>Since</th></tr></thead><tbody>` +
     top.map((e, i) => { const came = src ? syCame(e.k, src, c) : null;
-      return `<tr${i < 3 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td class="n"><span class="chip" data-look="${e.n}" style="border:0;padding:0;background:none">${e.n}</span><span class="tag">${ways(e.k)}w</span></td><td>${e.grids.has('Mirror') ? '<span class="g5m">MIRROR</span> ' : ''}${esc(G5_TIER[e.tier])}</td><td class="num">+${e.boost}</td><td>${esc(e.why.join(' · ') || '—')}<div style="color:var(--muted);font-size:12px">${esc(e.lines.join(', '))}</div></td><td>${came ? `<span class="mk x">✕</span> ${came.n} ${fmtShort(came.d)}` : (src ? '<span class="mk ok">✓</span> not yet' : '')}</td></tr>`; }).join('') + '</tbody></table></div>';
+      return `<tr${i < 3 ? ' class="top"' : ''}><td class="num">${i + 1}</td><td class="n"><span class="chip" data-look="${e.n}" style="border:0;padding:0;background:none">${e.n}</span><span class="tag">${ways(e.k)}w</span></td><td>${e.grids.has('Mirror') ? '<span class="g5m">MIRROR</span> ' : ''}${esc(method === 'C' && e.tier === 0 ? 'Highlighted diagonal' : G5_TIER[e.tier])}</td><td class="num">+${e.boost}</td><td>${esc(e.why.join(' · ') || '—')}<div style="color:var(--muted);font-size:12px">${esc(e.lines.join(', '))}</div></td><td>${came ? `<span class="mk x">✕</span> ${came.n} ${fmtShort(came.d)}` : (src ? '<span class="mk ok">✓</span> not yet' : '')}</td></tr>`; }).join('') + '</tbody></table></div>';
   h += `<div class="ctl" style="margin-top:8px"><button class="btn primary" type="button" data-g5copy="top">Copy the top ${top.length}</button><button class="btn" type="button" data-g5copy="all">Copy all ${ranked.length} unique numbers</button><span id="g5Copied" style="color:var(--good);font-size:13px" aria-live="polite"></span></div>`;
   // complete list by grid
   h += `<div class="sub-h">Every unique number (${ranked.length}) · <span class="g5m">MIRROR</span> = came from the Mirror grid</div><div class="chips">` + ranked.map(e => `<span class="chip${e.grids.has('Mirror') ? ' hot' : ''}" data-look="${e.n}">${e.n}${e.grids.has('Mirror') ? '<small>mirror</small>' : ''}</span>`).join('') + '</div>';
