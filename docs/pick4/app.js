@@ -1701,10 +1701,14 @@ function build(baseGrid, B, useState, hl){   /* hl = count sheet: its highlighte
 }
 const TIERNAME = {1:'Mirror diagonal', 2:'In both grids', 3:'Mirror line', 4:'Base only'};
 const TIERCOL = {1:'#1D6B3F', 2:'#7A3E9D', 3:'#2F6FD6', 4:'#8A8577'};
-function cellHTML(g){
-  return '<table style="border-collapse:collapse;margin:4px 0"><tbody>'+g.map((r,i) => '<tr>'+r.map((d,j) =>
-    '<td style="font-family:\'Roboto Mono\',monospace;font-size:'+(N>4?17:20)+'px;text-align:center;min-width:'+(N>4?26:32)+'px;padding:3px 2px;border:1px solid rgba(0,0,0,.12);'+
-    (i===j?'font-weight:700;background:rgba(47,111,214,.14)':(i+j===N-1?'background:rgba(255,158,74,.16)':''))+'">'+d+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+/* 2 date digits (Marcus, Dec 11 2026): add the month and day digits (12/11 -> 1+2+1+1 = 5), down to one digit; that digit and
+   its mirror (5 / 0) are coloured green on the grids. A switch turns it on or off; it only colours cells, it does not change the ranking. */
+const twoDig = iso => { let v = (String(iso).slice(5,7) + String(iso).slice(8,10)).split('').reduce((a,c) => a + +c, 0); while(v > 9) v = String(v).split('').reduce((a,c) => a + +c, 0); return v; };
+const twoOn = () => { try{ return localStorage.getItem('grTwo') !== '0'; }catch(e){ return true; } };
+function cellHTML(g, GRN){
+  return '<table style="border-collapse:collapse;margin:4px 0"><tbody>'+g.map((r,i) => '<tr>'+r.map((d,j) => { const gr = GRN && GRN.includes(+d);
+    return '<td style="font-family:\'Roboto Mono\',monospace;font-size:'+(N>4?17:20)+'px;text-align:center;min-width:'+(N>4?26:32)+'px;padding:3px 2px;border:1px solid rgba(0,0,0,.12);'+
+    (i===j?'font-weight:700;':'')+(gr?'background:#BFE8C3;color:#0B3B12;'+(i===j?'box-shadow:inset 0 0 0 2px rgba(47,111,214,.7);':''):(i===j?'background:rgba(47,111,214,.14)':(i+j===N-1?'background:rgba(255,158,74,.16)':'')))+'">'+d+'</td>'; }).join('')+'</tr>').join('')+'</tbody></table>';
 }
 function mount(){
   const host = $g('gridHost'); if(!host || $g('grOut')) return !!host;
@@ -1714,8 +1718,9 @@ function mount(){
     '<label>Method <select id="grMethod"><option value="seed" selected>Seed on the diagonal (preferred)</option><option value="last">Last '+N+' draws as rows</option><option value="count">Count sheet (seed on top row)</option></select></label>'+
     '<label>Fill <select id="grDir"><option value="row" selected>Row fill (5832 sheet, preferred)</option><option value="rowcw">Row fill, clockwise</option><option value="ring">Ring, counter-clockwise</option><option value="ringcw">Ring, clockwise</option></select></label>'+
     '<label>Show <select id="grTop"><option value="10"'+(C.top===10?' selected':'')+'>Top 10</option><option value="15"'+(C.top===15?' selected':'')+'>Top 15</option></select></label>'+
+    '<label title="month + day digits added up, and its mirror, coloured green"><input type="checkbox" id="grTwo"'+(twoOn() ? ' checked' : '')+'> 2 date digits <span style="background:#BFE8C3;color:#0B3B12;padding:0 5px;border-radius:4px">green</span></label>'+
     '</div><div id="grOut"><div class="empty note">Type a '+N+'-digit seed, or pick a state to use its latest draw.</div></div>';
-  $g('grState').onchange = render; $g('grMethod').onchange = render; $g('grDir').onchange = render; $g('grTop').onchange = render;
+  $g('grState').onchange = render; $g('grMethod').onchange = render; $g('grDir').onchange = render; $g('grTop').onchange = render; $g('grTwo').onchange = () => { try{ localStorage.setItem('grTwo', $g('grTwo').checked ? '1' : '0'); }catch(e){} render(); };
   $g('grSeed').oninput = () => { const el = $g('grSeed'); el.value = (el.value.match(/\d/g)||[]).join('').slice(0,N); if(el.value.length === N || !el.value) render(); };
   return true;
 }
@@ -1757,9 +1762,10 @@ function render(){
     return '<button type="button" class="grpick'+(cs?' came':'')+'" style="border-left-color:'+TIERCOL[e.tier]+'" data-n="'+e.n+'" title="'+e.from.join(' · ')+'">'+
       '<span class="grn">'+e.n+'</span><span class="grtags"><i class="grb" style="background:'+(e.mirror?'#1D6B3F':'#8A8577')+'">'+(e.mirror?'MIRROR':'BASE')+'</i>'+tagsHTML(e)+'</span>'+
       '<span class="grst">#'+(i+1)+' '+(e.tier === 1 && $g('grMethod').value === 'count' ? 'Highlighted diagonal' : TIERNAME[e.tier])+' &middot; '+e.from.join(', ')+(cs ? ' &middot; <b>came here: '+cs.slice(0,2).join(', ')+'</b>' : since ? ' &middot; not here yet' : '')+(ce ? ' &middot; <span class="grel">came elsewhere ('+ce.length+'): '+ce.slice(-2).join(', ')+'</span>' : since ? ' &middot; not elsewhere yet' : '')+'</span></button>'; };
-  let h = '<div class="note" style="margin:0 0 6px">Built from '+from+'</div>';
+  const TDAY = C.today ? C.today() : todayISO(), GRN = ($g('grTwo') ? $g('grTwo').checked : twoOn()) ? [twoDig(TDAY), MIR(twoDig(TDAY))] : null;
+  let h = '<div class="note" style="margin:0 0 6px">Built from '+from+(GRN ? ' &middot; <span style="background:#BFE8C3;color:#0B3B12;padding:0 5px;border-radius:4px">Green</span> = 2 date digits: '+TDAY.slice(5,7)+'/'+TDAY.slice(8,10)+' &rarr; '+(TDAY.slice(5,7)+TDAY.slice(8,10)).split('').join('+')+' = '+(()=>{ const r = (TDAY.slice(5,7)+TDAY.slice(8,10)).split('').reduce((x,c) => x + +c, 0); return r > 9 ? r+' &rarr; ' : ''; })()+'<b>'+GRN[0]+'</b>, mirror <b>'+GRN[1]+'</b>' : '')+'</div>';
   const CNT = cw === 'count' && method !== 'last';
-  h += '<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="grh">'+(CNT ? 'Diagonal board' : 'Base grid')+'</div>'+cellHTML(G.base)+'</div><div><div class="grh">'+(CNT ? 'Mirror board (+5)' : 'Mirror grid')+'</div>'+cellHTML(G.mir)+'</div></div>'+
+  h += '<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="grh">'+(CNT ? 'Diagonal board' : 'Base grid')+'</div>'+cellHTML(G.base, GRN)+'</div><div><div class="grh">'+(CNT ? 'Mirror board (+5)' : 'Mirror grid')+'</div>'+cellHTML(G.mir, GRN)+'</div></div>'+
     (CNT ? '<div class="note" style="margin:4px 0">Count sheet: the draw across the top; left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. <b>Highlighted diagonals rank first.</b> '+(N === 4 ? 'Tested Dec 11 on every Pick 4 state, 180 days: every line 0.98&times; chance, highlighted diagonals 0.92&times; &mdash; same as the diagonal method (0.96&times;).' : 'Built from the Pick 4 sheet&rsquo;s rule on a '+N+'&times;'+N+' board.')+' Watch it here on live draws.</div>' : '');
   if(st) h += '<div class="note" style="margin:6px 0">Boosts for '+C.name(st)+' (last '+B.nDraws+' draws): <b>H</b> hot digits '+B.hot.join(' ')+' &middot; <b>O</b> overdue '+B.due.join(' ')+' &middot; <b>D</b> date digit '+B.date[0]+' / mirror '+B.date[1]+' &middot; <b>P</b> pairs '+B.pairs.map(p => p.split('').join('-')).join(' ')+'</div>';
   else h += '<div class="note" style="margin:6px 0">Pick a state to add its boosts (hot, overdue, pairs). <b>D</b> = today&rsquo;s date digit '+B.date[0]+' or its mirror '+B.date[1]+'.</div>';

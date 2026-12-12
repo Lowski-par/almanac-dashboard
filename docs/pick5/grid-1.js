@@ -94,9 +94,14 @@ function g5Rank(G, S, ownBox, hl){   /* hl = count sheet: the two main diagonals
 }
 
 /* ── render ── */
-function g5GridHTML(name, G, S, isSeed){
+/* 2 date digits (Marcus, Dec 11 2026): month + day digits added up (12/11 -> 1+2+1+1 = 5), down to one digit; it and its mirror
+   (5 / 0) are coloured green. Pink stays the date digit / mirror (1 / 6). Switch "2 date digits"; colour only, the ranking is unchanged. */
+const g5TwoDig = iso => { let v = (String(iso).slice(5, 7) + String(iso).slice(8, 10)).split('').reduce((a, c) => a + +c, 0); while(v > 9) v = String(v).split('').reduce((a, c) => a + +c, 0); return v; };
+const g5TwoOn = () => { try{ return localStorage.getItem('g5Two') !== '0'; }catch(e){ return true; } };
+document.addEventListener('change', e => { if(e.target && e.target.id === 'g5Two'){ try{ localStorage.setItem('g5Two', e.target.checked ? '1' : '0'); }catch(err){} renderG5(); } });
+function g5GridHTML(name, G, S, isSeed, GRN){
   return `<div style="min-width:0"><div class="sub-h" style="margin-top:6px">${name} grid</div><table class="g5g"><tbody>` + G.map((r, i) => '<tr>' + r.map((v, j) => {
-    const cls = [isSeed && i === j ? 'dg' : '', (v === S.L || v === S.M) ? 'pk' : ''].filter(Boolean).join(' ');
+    const cls = [isSeed && i === j ? 'dg' : '', (v === S.L || v === S.M) ? 'pk' : '', GRN && GRN.includes(v) ? 'gr' : ''].filter(Boolean).join(' ');
     return `<td class="${cls}">${v}${S.over[j] === v ? '<i title="gone longest in this position"></i>' : ''}</td>`; }).join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 let G5_LAST = {all:[], top:[]};
@@ -112,6 +117,8 @@ function renderG5(){
   const typed = ($('g5Seed').value || '').replace(/\D/g, ''), seed = typed.length === 5 ? typed : sq[idx].n;
   const last5 = sq.slice(Math.max(0, idx - 4)).map(x => x.n).reverse();
   if(method === 'A' && last5.length < 5){ $('g5Out').innerHTML = '<div class="empty">This state needs 5 draws for Method A.</div>'; return; }
+  const tw = $('g5Two'); if(tw && !tw.dataset.init){ tw.checked = g5TwoOn(); tw.dataset.init = '1'; }
+  const GRN = (tw ? tw.checked : g5TwoOn()) ? [g5TwoDig(asOf), (g5TwoDig(asOf) + 5) % 10] : null;
   const S = g5Stats(sq, idx, asOf), G = g5Grids(method, seed, last5), ranked = g5Rank(G, S, method === 'A' ? null : srt(seed), method === 'C');
   const src = typed.length === 5 ? null : {...sq[idx], c};
   let h = `<div class="play"><b>${method === 'A' ? last5[0] : seed}</b><small>${method === 'A' ? `${esc(nm(c))}'s last 5 draws as rows, newest on top (${last5.join(' · ')}).` : method === 'C' ? (src ? `${esc(nm(c))} ${esc(slotName(c, src.s))} ${fmtD(src.d)} across the top row` : 'Your seed across the top row') + ': count sheet — left side counts up from the 2nd digit, then along the bottom; right side counts down from the last digit; the middle keeps counting. The highlighted diagonals rank first.' : (src ? `${esc(nm(c))} ${esc(slotName(c, src.s))} ${fmtD(src.d)} on the diagonal` : 'Your seed on the diagonal') + `, every ring counted +1 ${method === 'Bcw' ? 'clockwise' : 'counter-clockwise'} from its bottom-right corner.`} ${esc(nm(c))} right now: hot digits ${S.hot.join(' ')}, gone longest by position ${S.over.join(' ')}, strong pairs ${S.pairs.map(p => p + 'xxx').join(' ')}. Date digit ${S.L}, mirror ${S.M}.</small></div>`;
@@ -121,10 +128,10 @@ function renderG5(){
   // grids
   /* Marcus, Dec 11 2026: the rundown laid out as a grid, between the base and mirror grids, so the team can see where the rundown
      numbers come from: its first 5 lines are the 5 rows (each line adds the key to the line above). Shown only; it does not vote in the ranking. */
-  const gHTML = ([nmG, g]) => g5GridHTML(method === 'C' ? (nmG === 'Base' ? 'Diagonal board &middot; base' : 'Mirror board (+5) &middot; mirror') : nmG, g, S, method !== 'A');
+  const gHTML = ([nmG, g]) => g5GridHTML(method === 'C' ? (nmG === 'Base' ? 'Diagonal board &middot; base' : 'Mirror board (+5) &middot; mirror') : nmG, g, S, method !== 'A', GRN);
   const rdGrid = rd.slice(0, 5).map(n => String(n).split('').map(Number));
-  h += '<div class="g5wrap g5wrap3">' + gHTML(['Base', G.Base]) + g5GridHTML(esc(G5_KEYS[key] || ('+' + key.split('').join(' '))) + ' rundown', rdGrid, S, false) + gHTML(['Mirror', G.Mirror]) + '</div>';
-  h += '<div class="legend"><span><i style="background:var(--navy)"></i>'+(method === 'C' ? 'highlighted diagonal (ranks first)' : 'seed on the diagonal')+'</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span><span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span><span>middle grid = the '+esc(G5_KEYS[key] || key)+' rundown: its first 5 lines as rows, each line adding the key to the one above (shown to explain the rundown; not counted in the ranking)</span></div>';
+  h += '<div class="g5wrap g5wrap3">' + gHTML(['Base', G.Base]) + g5GridHTML(esc(G5_KEYS[key] || ('+' + key.split('').join(' '))) + ' rundown', rdGrid, S, false, GRN) + gHTML(['Mirror', G.Mirror]) + '</div>';
+  h += '<div class="legend"><span><i style="background:var(--navy)"></i>'+(method === 'C' ? 'highlighted diagonal (ranks first)' : 'seed on the diagonal')+'</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span>'+(GRN ? '<span><i style="background:#BFE8C3"></i>green = 2 date digits: '+asOf.slice(5,7)+'/'+asOf.slice(8,10)+' &rarr; '+(asOf.slice(5,7)+asOf.slice(8,10)).split('').join('+')+' = '+(()=>{ const r = (asOf.slice(5,7)+asOf.slice(8,10)).split('').reduce((x,c) => x + +c, 0); return r > 9 ? r+' &rarr; ' : ''; })()+'<b>'+GRN[0]+'</b>, mirror <b>'+GRN[1]+'</b></span>' : '')+'<span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span><span>middle grid = the '+esc(G5_KEYS[key] || key)+' rundown: its first 5 lines as rows, each line adding the key to the one above (shown to explain the rundown; not counted in the ranking)</span></div>';
   // ranked
   const TOPN = +($('g5Top').value || 10), top = ranked.slice(0, TOPN);
   h += `<div class="sub-h">Strongest candidates in ${esc(nm(c))}</div><div class="tw"><table class="t" style="font-size:13px"><thead><tr><th>#</th><th>Number</th><th>Tier</th><th>Boost</th><th>Why</th><th>Since</th></tr></thead><tbody>` +

@@ -124,6 +124,9 @@ table.g5g td{width:32px;height:32px;text-align:center;font-family:var(--mono);fo
 table.g5g td.pk{background:#F7C6DD;color:#141A2E}
 table.g5g td.dg{background:var(--navy);color:var(--navy-ink);font-weight:600}
 table.g5g td.dg.pk{background:#7A1E48;color:#fff}
+table.g5g td.gr{background:#BFE8C3;color:#0B3B12}
+table.g5g td.pk.gr{background:linear-gradient(135deg,#F7C6DD 50%,#BFE8C3 50%);color:#141A2E}
+table.g5g td.dg.gr{background:#1E6B33;color:#fff}
 .g5m{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
 table.g5g td i{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 /* triple watch grid */
@@ -209,6 +212,7 @@ details.moredrawer .moreinner{padding:0 10px 10px}
       <label>Seed <input class="big" id="g5Seed" maxlength="5" inputmode="numeric" placeholder="last draw"></label>
       <label>Build <select id="g5Method"><option value="B">Seed on the diagonal, counter-clockwise (preferred)</option><option value="Bcw">Seed on the diagonal, clockwise</option><option value="A">Last 5 draws as rows</option><option value="C">Count sheet (seed on top row)</option></select></label>
       <label>Show <select id="g5Top"><option value="10">top 10</option><option value="15">top 15</option></select></label>
+      <label title="month + day digits added up, and its mirror, coloured green"><input type="checkbox" id="g5Two" checked> 2 date digits <span style="background:#BFE8C3;color:#0B3B12;padding:0 5px;border-radius:4px">green</span></label>
       <label>Rundown key <select id="g5Key"><option value="12345">+1 2 3 4 5 (classic)</option><option value="11111">+1 1 1 1 1 (simple)</option><option value="67867">67867</option><option value="95379">95379</option><option value="31753">31753</option><option value="custom">Your own key</option></select></label>
       <label id="g5CustomWrap" hidden>Key <input id="g5Custom" maxlength="5" inputmode="numeric" placeholder="12345" style="width:80px"></label>
     </div>
@@ -498,7 +502,7 @@ details.moredrawer .moreinner{padding:0 10px 10px}
 <script src="triple-1.js"></script>
 <script src="bf-1.js"></script>
 <script src="sys-1.js?v=1128b"></script>
-<script src="grid-1.js?v=1211r"></script>
+<script src="grid-1.js?v=1211g"></script>
 <script>window.GA_CFG = { N:5, seq:() => SEQ, name:c => nm(c), look:n => openLook(n), today:() => todayCT() };
 window.gaPlayBoxes = (n, iso) => window.gaBuild ? window.gaBuild(n, iso, [], 12, null, null).list.map(x => x.n.split('').sort().join('')) : [];</script>
 <script src="garun-1.js?v=1128c"></script>
