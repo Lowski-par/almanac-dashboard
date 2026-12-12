@@ -119,8 +119,12 @@ function renderG5(){
   const rd = g5Rundown(seed, key);
   h += `<div class="sub-h">Classic rundown · ${esc(G5_KEYS[key] || key)}</div><div class="chips">` + rd.map((n, i) => `<span class="chip${i ? '' : ' hot'}" data-look="${n}">${n}</span>`).join('') + '</div>';
   // grids
-  h += '<div class="g5wrap">' + Object.entries(G).map(([nmG, g]) => g5GridHTML(method === 'C' ? (nmG === 'Base' ? 'Diagonal board &middot; base' : 'Mirror board (+5) &middot; mirror') : nmG, g, S, method !== 'A')).join('') + '</div>';
-  h += '<div class="legend"><span><i style="background:var(--navy)"></i>'+(method === 'C' ? 'highlighted diagonal (ranks first)' : 'seed on the diagonal')+'</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span><span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span></div>';
+  /* Marcus, Dec 11 2026: the rundown laid out as a grid, between the base and mirror grids, so the team can see where the rundown
+     numbers come from: its first 5 lines are the 5 rows (each line adds the key to the line above). Shown only; it does not vote in the ranking. */
+  const gHTML = ([nmG, g]) => g5GridHTML(method === 'C' ? (nmG === 'Base' ? 'Diagonal board &middot; base' : 'Mirror board (+5) &middot; mirror') : nmG, g, S, method !== 'A');
+  const rdGrid = rd.slice(0, 5).map(n => String(n).split('').map(Number));
+  h += '<div class="g5wrap g5wrap3">' + gHTML(['Base', G.Base]) + g5GridHTML(esc(G5_KEYS[key] || ('+' + key.split('').join(' '))) + ' rundown', rdGrid, S, false) + gHTML(['Mirror', G.Mirror]) + '</div>';
+  h += '<div class="legend"><span><i style="background:var(--navy)"></i>'+(method === 'C' ? 'highlighted diagonal (ranks first)' : 'seed on the diagonal')+'</span><span><i style="background:#F7C6DD"></i>date digit or its mirror</span><span><i style="background:var(--accent);border-radius:50%"></i>dot = digit gone longest in that position</span><span>middle grid = the '+esc(G5_KEYS[key] || key)+' rundown: its first 5 lines as rows, each line adding the key to the one above (shown to explain the rundown; not counted in the ranking)</span></div>';
   // ranked
   const TOPN = +($('g5Top').value || 10), top = ranked.slice(0, TOPN);
   h += `<div class="sub-h">Strongest candidates in ${esc(nm(c))}</div><div class="tw"><table class="t" style="font-size:13px"><thead><tr><th>#</th><th>Number</th><th>Tier</th><th>Boost</th><th>Why</th><th>Since</th></tr></thead><tbody>` +
