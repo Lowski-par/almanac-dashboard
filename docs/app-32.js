@@ -2396,6 +2396,12 @@ function renderStateNumbers(){
 
   /* forward test */
   if(v.length<2){ scEl.innerHTML=''; baseEl.innerHTML=''; return; }
+  /* Dec 13 2026 speed-up: this forward test (200 shuffles) only fills the closed "Forward test & controls" fold and feeds no board,
+     so it now runs when that fold is opened instead of on every page load. Same table, same numbers. */
+  { const fold=scEl.closest('details');
+    if(fold && !fold.__snHook){ fold.__snHook=true; fold.addEventListener('toggle',()=>{ if(fold.open) renderStateNumbers(); }); }
+    if(fold && !fold.open) scEl.innerHTML='<div class="empty" style="font-size:12px">Working this out when you open this section&hellip;</div>';
+  if(!fold || fold.open){
   const T=stateNumbersTest(K);
   const ctl=(DB.snCtl && DB.snCtl.at===DB.dayLog.length && DB.snCtl.K===K && (DB.snCtl.reg||'all')===(reg?reg.id:'all') && !!DB.snCtl.b25===use25() && !!DB.snCtl.brs===useRS()) ? DB.snCtl : null;
   const stale=DB.snCtl && !ctl;
@@ -2417,6 +2423,7 @@ function renderStateNumbers(){
     (stale ? '<div style="font-size:11px;color:var(--pen);margin-top:4px">Random-book control was run at '+DB.snCtl.at+' days / '+DB.snCtl.K+'-day window; re-run it for this view.</div>'
       : (!ctl ? '<div style="font-size:11px;color:var(--ink-soft);margin-top:4px">Random-book control not run yet for this day count and window.</div>' : ''))+
     (reg ? regionRepeatHTML(reg) : '');
+  } }
 
   baseEl.innerHTML='<b>How to read this.</b> Every state&rsquo;s own draws in the window are run through the four books exactly as '+
     'the state view does; a number is listed under a state while it is still open there (pointed at and not yet landed in that state '+

@@ -447,7 +447,7 @@ A line may carry its own date (10/05/2026, 2026-10-05 or Oct 5, 2026); lines wit
 
 </div>
 
-<script>window.GRID_CFG={N:3,top:10,_c:null,_n:-1,_h:new Map(),seq(){const d=sfDraws(3);if(d.length===this._n)return this._c;const o={};d.forEach(x=>(o[x.c]=o[x.c]||[]).push({d:x.date,s:x.s,n:x.n}));this._n=d.length;return this._c=o;},name:c=>nm(c),look:n=>openLookup(n),
+<script>window.GRID_CFG={N:3,top:10,_c:null,_n:-1,_h:new Map(),_k:null,_m:new WeakMap(),/* Dec 13 2026 speed-up: seq() used to rebuild every draw on each call just to see if anything changed. It now checks a cheap fingerprint of the day log first (each day's own 'sig', the same field the page's other caches use) and only rebuilds when a draw was added or corrected. Same output as before. */_key(){try{const L=DB.dayLog||[];let h=L.length|0;for(let i=0;i<L.length;i++){const e=L[i],s=e.sig||JSON.stringify(e.dayStates||'');let m=this._m.get(e);if(!m||m.s!==s){let x=7;for(let j=0;j<s.length;j++)x=(x*31+s.charCodeAt(j))|0;const d=e.date||'';for(let j=0;j<d.length;j++)x=(x*31+d.charCodeAt(j))|0;m={s,x};this._m.set(e,m);}h=(h*33+m.x)|0;}const S=DB.slots||{};for(let i=Math.max(0,L.length-4);i<L.length;i++){const t=JSON.stringify((S[L[i].date]||{}).p3||'');for(let j=0;j<t.length;j++)h=(h*31+t.charCodeAt(j))|0;}return h+'|'+L.length;}catch(e){return null;}},seq(){const k=this._key();if(k!==null&&k===this._k&&this._c)return this._c;const d=sfDraws(3);if(d.length===this._n&&k===null)return this._c;const o={};d.forEach(x=>(o[x.c]=o[x.c]||[]).push({d:x.date,s:x.s,n:x.n}));this._n=d.length;this._k=k;return this._c=o;},name:c=>nm(c),look:n=>openLookup(n),
 today:()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),
 hotNow(D,st){const key=D+'|'+this._n;if(this._h.has(key))return this._h.get(key);const M=new Map(),add=(b,l)=>{if(!M.has(b))M.set(b,new Set());M.get(b).add(l);};
 try{dspHeatFor(D,7).slice(0,12).forEach(h=>add(sortD(h.num),'Hottest'));}catch(e){}
@@ -456,7 +456,7 @@ for(const [mode,lab] of [['pair','date sum pairs'],['last','last digit pairs']])
 if(sel)sel.value=keep;
 if(D===this.today()){try{(typeof MR_READY!=='undefined'&&MR_READY||[]).forEach(b=>add(sortD(String(b)),'Mirror Rundown'));}catch(e){}}
 this._h.set(key,M);return M;}};</script>
-<script src="app-32.js?v=1211g"></script>
+<script src="app-32.js?v=1213s"></script>
 <script src="garun-1.js?v=1128c"></script>
 <script src="vtrac-2.js"></script>
 <script src="vtlook-1.js"></script>
